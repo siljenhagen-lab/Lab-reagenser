@@ -121,18 +121,19 @@ input,button,textarea{font-family:inherit;}
       <div id="hdr-enhet" style="font-size:12.5px;color:#5c6b73;"></div>
     </div>
 
+    <!-- Påminnelse om sikkerhetskopi -->
+    <div id="backup-warn" class="noprint" style="display:none;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 26px;background:#fdf7e9;border-bottom:1px solid #f1e3bf;">
+      <span id="backup-warn-text" style="flex:1;min-width:220px;font-size:13px;font-weight:600;color:#8a5a00;"></span>
+      <button class="tbtn" style="color:#8a5a00;border-color:#e8d2a0;background:#fffaf0;" onclick="showTab('admin')">G&#229; til Admin</button>
+    </div>
+
     <!-- Toolbar -->
     <div class="noprint" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 26px;border-bottom:1px solid #e7ecef;">
       <button class="tbtn" style="color:#2f6076;border-color:#b9c7cf;" onclick="addEmptyRow()">+ Legg til tom rad</button>
       <div style="width:1px;align-self:stretch;background:#e3e9ec;margin:2px 0;"></div>
-      <div id="sb-bar" style="display:none;align-items:center;gap:8px;">
-        <span id="sb-dot" style="width:9px;height:9px;border-radius:50%;background:#cdd6db;display:inline-block;flex:none;"></span>
-        <span id="sb-label" style="font-size:12.5px;font-weight:600;color:#5c6b73;">Kobler til&#8230;</span>
-        <button class="tbtn" onclick="sbLoad(true)" style="font-size:12px;padding:7px 11px;">&#8635; Last inn p&#229; nytt</button>
-      </div>
       <div id="local-bar" style="display:flex;align-items:center;gap:8px;">
-        <span style="width:9px;height:9px;border-radius:50%;background:#cdd6db;display:inline-block;flex:none;"></span>
-        <span style="font-size:12.5px;font-weight:600;color:#5c6b73;">Lagres bare p&#229; denne enheten</span>
+        <span id="backup-dot" style="width:9px;height:9px;border-radius:50%;background:#cdd6db;display:inline-block;flex:none;"></span>
+        <span id="backup-label" style="font-size:12.5px;font-weight:600;color:#5c6b73;">Lagres p&#229; denne enheten</span>
       </div>
       <div style="flex:1;"></div>
       <input id="search-input" type="search" placeholder="S&#248;k navn / lot&#8230;" oninput="onSearch(this.value)" style="border:1px solid #c7d0d6;border-radius:8px;padding:9px 12px;font-size:13px;width:190px;outline:none;background:#fff;color:#1b2227;" onfocus="this.style.borderColor='#2f6076'" onblur="this.style.borderColor='#c7d0d6'">
@@ -183,7 +184,6 @@ input,button,textarea{font-family:inherit;}
         <input id="lager-search" type="search" placeholder="S&#248;k tittel / leverand&#248;r&#8230;" oninput="renderLager()" style="border:1px solid #c7d0d6;border-radius:8px;padding:9px 12px;font-size:13px;width:220px;outline:none;background:#fff;color:#1b2227;">
         <div id="lager-total" style="font-size:12.5px;color:#5c6b73;"></div>
       </div>
-      <div id="kat-status" style="display:none;padding:10px 26px;font-size:12.5px;background:#fdf7e9;color:#8a5a00;border-bottom:1px solid #f1e3bf;"></div>
       <div id="kat-form" style="display:none;padding:18px 26px;border-bottom:1px solid #e7ecef;background:#f7fafb;">
         <input type="hidden" id="kat-id">
         <div style="display:flex;flex-direction:column;gap:12px;max-width:480px;">
@@ -220,18 +220,30 @@ input,button,textarea{font-family:inherit;}
     <div style="max-width:640px;margin:0 auto;background:#fff;border:1px solid #dbe1e6;border-radius:10px;box-shadow:0 1px 3px rgba(20,40,60,.07);overflow:hidden;">
       <div style="padding:22px 26px;border-bottom:2px solid #2f6076;background:#f7fafb;">
         <h1 style="margin:0 0 4px;font-size:24px;font-weight:700;letter-spacing:-.01em;color:#16242c;">Admin</h1>
-        <div style="font-size:12.5px;color:#5c6b73;">Eksport og opprydding for bestillingsansvarlig.</div>
+        <div style="font-size:12.5px;color:#5c6b73;">Sikkerhetskopi, eksport og opprydding for bestillingsansvarlig.</div>
       </div>
       <div style="padding:22px 26px;display:flex;flex-direction:column;gap:10px;">
-        <div style="font-size:16px;font-weight:700;color:#16242c;">1. Eksporter data</div>
-        <div class="set-hint" style="margin:0;">&Eacute;n CSV-fil med alle registreringer fra Reagenser og lagerlista med beholdning fra Lager. Kan &aring;pnes i Excel.</div>
+        <div style="font-size:16px;font-weight:700;color:#16242c;">1. Sikkerhetskopi</div>
+        <div class="set-hint" style="margin:0;">Alle data finnes bare p&#229; dette brettet. Ta sikkerhetskopi minst hver m&#229;ned, og lagre fila etter laboratoriets rutiner. Kopien inneholder registreringer, lagerliste, oppsett og PIN-kode, og kan leses inn igjen her eller p&#229; et nytt brett.</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+          <button class="tbtn" style="color:#fff;background:#2f6076;border-color:#2f6076;" onclick="downloadBackup()">Ta sikkerhetskopi</button>
+          <span id="admin-lastbackup" style="font-size:12.5px;color:#5c6b73;"></span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button class="tbtn" onclick="document.getElementById('restore-input').click()">Gjenopprett fra sikkerhetskopi</button>
+          <input id="restore-input" type="file" accept=".json,application/json" onchange="onRestoreFile(event)" style="display:none;">
+        </div>
+      </div>
+      <div style="padding:20px 26px 24px;border-top:1px solid #e7ecef;display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:16px;font-weight:700;color:#16242c;">2. Eksporter til Excel</div>
+        <div class="set-hint" style="margin:0;">&Eacute;n CSV-fil med alle registreringer fra Reagenser og lagerlista med beholdning fra Lager. Til dokumentasjon og Excel. Kan ikke leses inn i appen igjen.</div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px;">
           <button class="tbtn" style="color:#2f6076;border-color:#b9c7cf;" onclick="exportCsv()">Eksporter CSV</button>
           <span id="admin-lastexport" style="font-size:12.5px;color:#5c6b73;"></span>
         </div>
       </div>
       <div style="padding:20px 26px 24px;border-top:1px solid #e7ecef;display:flex;flex-direction:column;gap:10px;">
-        <div style="font-size:16px;font-weight:700;color:#16242c;">2. Slett brukte reagenser</div>
+        <div style="font-size:16px;font-weight:700;color:#16242c;">3. Slett brukte reagenser</div>
         <div class="set-hint" style="margin:0;">Sletter alle rader og glass som har dato i &laquo;Tatt i bruk&raquo;. En hovedrad som er tatt i bruk, beholdes s&aring; lenge den har glass som ikke er tatt i bruk. Kan ikke angres.</div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px;">
           <button class="tbtn" style="color:#c0392b;border-color:#e6c3bf;" onclick="deleteUsed()">Slett brukte reagenser</button>
@@ -298,18 +310,6 @@ input,button,textarea{font-family:inherit;}
         </div>
         <div class="set-hint">Endringer lagres automatisk p&#229; denne enheten.</div>
       </div>
-      <div style="padding:20px 26px 24px;border-top:1px solid #e7ecef;display:flex;flex-direction:column;gap:16px;">
-        <div>
-          <div style="font-size:16px;font-weight:700;color:#16242c;margin-bottom:3px;">Database (Supabase)</div>
-          <div class="set-hint" style="margin-top:0;">Finnes i Supabase under Project Settings &rarr; API. St&#229;r feltene tomme, lagres alt bare p&#229; denne enheten.</div>
-        </div>
-        <div><label class="set-label" for="set-sburl">Project URL</label><input class="set-input" id="set-sburl" placeholder="https://xxxx.supabase.co" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-        <div><label class="set-label" for="set-sbkey">Anon public key</label><input class="set-input" id="set-sbkey" placeholder="eyJhbGciOi&#8230;" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-          <button class="tbtn" style="color:#2f6076;border-color:#b9c7cf;" onclick="saveSbSettings()">Lagre og koble til</button>
-          <span id="set-sbstatus" style="font-size:12.5px;font-weight:600;color:#5c6b73;"></span>
-        </div>
-      </div>
     </div>
   </div>
 </div>
@@ -367,9 +367,7 @@ var DEFAULT_SETTINGS = {
   seksjon:      '',
   enhet:        'Histologisk lab',
   extraOn:      true,
-  extraTitle:   'Ventana nr.',
-  sbUrl:        '',
-  sbKey:        ''
+  extraTitle:   'Ventana nr.'
 };
 var settings = loadSettings();
 
@@ -395,8 +393,6 @@ function onExtraToggle(el){settings.extraOn=el.checked;saveSettings();applyIdent
 function fillSettingsForm(){
   document.querySelectorAll('#page-oppsett .set-input[data-key]').forEach(function(el){el.value=settings[el.dataset.key]||'';});
   document.getElementById('set-extraon').checked=!!settings.extraOn;
-  document.getElementById('set-sburl').value=settings.sbUrl||'';
-  document.getElementById('set-sbkey').value=settings.sbKey||'';
 }
 var savedTimer=null;
 function flashSaved(){
@@ -408,19 +404,7 @@ document.querySelectorAll('#page-oppsett .set-input[data-key]').forEach(function
 });
 function resetSettings(){
   if(!confirm('Tilbakestille oppsettet til standardverdiene?'))return;
-  var sb={sbUrl:settings.sbUrl,sbKey:settings.sbKey};
-  settings=Object.assign({},DEFAULT_SETTINGS,sb);saveSettings();fillSettingsForm();applyIdentity();renderTable();flashSaved();
-}
-async function saveSbSettings(){
-  settings.sbUrl=document.getElementById('set-sburl').value.trim();
-  settings.sbKey=document.getElementById('set-sbkey').value.trim();
-  saveSettings();updateSbBar();
-  var st=document.getElementById('set-sbstatus');
-  if(!sbActive()){st.style.color='#5c6b73';st.textContent='Ikke koblet til \u2013 lagres bare p\u00e5 denne enheten.';return;}
-  st.style.color='#5c6b73';st.textContent='Kobler til\u2026';
-  var ok=await sbLoad(false);
-  st.style.color=ok?'#2a7a52':'#c0392b';
-  st.textContent=ok?'Tilkoblet ('+rows.length+' rader)':'Kunne ikke koble til. Sjekk URL og n\u00f8kkel.';
+  settings=Object.assign({},DEFAULT_SETTINGS);saveSettings();fillSettingsForm();applyIdentity();renderTable();flashSaved();
 }
 
 // ── Faner ───────────────────────────────────────────────────────────────────
@@ -610,6 +594,7 @@ function subRowHtml(row,ci) {
     +'</tr>';
 }
 function renderStats() {
+  renderBackupStatus();
   var exp=0,soon=0;
   rows.forEach(function(r){var l=expSt(r.exp).label;if(l==='Utløpt')exp++;else if(l==='Utløper snart')soon++;});
   document.getElementById('stats').innerHTML='<span><strong style="color:#1b2227;">'+rows.length+'</strong> rader</span>'
@@ -624,7 +609,6 @@ document.getElementById('tbody').addEventListener('input',function(e){
   if(!row||!e.target.dataset.f)return;
   row[e.target.dataset.f]=e.target.value;
   persist();
-  debounceSbUpsert(row);
   if(e.target.dataset.f==='exp'){
     var i=rows.indexOf(row),st=expSt(row.exp);
     tr.style.background=rowBg(row,i);
@@ -648,7 +632,7 @@ document.getElementById('tbody').addEventListener('click',function(e){
     addSubRow(e.target.dataset.addchild,cnt?cnt.value:1);
   } else if(e.target.dataset.s){
     row.storage=e.target.dataset.s;
-    persist();debounceSbUpsert(row);
+    persist();
     tr.querySelectorAll('[data-s]').forEach(function(b){b.className='seg-btn '+(b.dataset.s===row.storage?'on':'off');});
     var pt=tr.querySelector('.printonly');
     if(pt)pt.textContent=row.storage==='kjol'?'Kj\xf8leskap':'Romtemperatur';
@@ -657,7 +641,6 @@ document.getElementById('tbody').addEventListener('click',function(e){
     if(children.length){if(!confirm('Slett denne raden og '+children.length+' underrad'+(children.length>1?'er':'')+'?'))return;}
     else if(['navn','ventana','lot','exp','mDato','mSign','kDato','kSign','tDato','tSign','komm'].some(function(f){return row[f];})&&!confirm('Slette '+(row.parentId?'denne underraden':'raden'+(row.navn?' \u00ab'+row.navn+'\u00bb':''))+'?'))return;
     var toDelete=[row.id].concat(children.map(function(c){return c.id;}));
-    toDelete.forEach(function(did){sbDelete(did);});
     rows=rows.filter(function(r){return toDelete.indexOf(r.id)<0;});
     persist();renderTable();
   }
@@ -683,7 +666,7 @@ function addRows(extra,count,highlight){
     var row=emptyRow(Object.assign({_new:!!highlight},extra||{}));
     rows.push(row);added.push(row);
   }
-  persist();sbUpsert(added);
+  persist();
   renderTable();
   var first=added[0]&&document.querySelector('tr[data-id="'+added[0].id+'"]');
   if(first)first.scrollIntoView({block:'nearest'});
@@ -746,30 +729,69 @@ function usedRows(){
 }
 function renderAdmin(){
   renderPin();renderLogin();
-  var le=lastExport();
-  document.getElementById('admin-lastexport').textContent=le?'Sist eksportert '+fmtDateTime(le)+' på denne enheten':'Ikke eksportert på denne enheten ennå';
+  var le=lastExport(),lb=lastBackup();
+  document.getElementById('admin-lastexport').textContent=le?'Sist eksportert '+fmtDateTime(le):'Ikke eksportert ennå';
+  document.getElementById('admin-lastbackup').textContent=lb?'Siste sikkerhetskopi '+fmtDateTime(lb):'Ingen sikkerhetskopi tatt ennå';
   var n=usedRows().length;
   document.getElementById('admin-usedcount').textContent=n?n+' brukte registreringer':'Ingen brukte registreringer';
 }
-async function deleteUsed(){
+function deleteUsed(){
   var used=usedRows();
   if(!used.length){alert('Det finnes ingen brukte reagenser å slette.');return;}
-  var le=lastExport();
-  if(!confirm('Har du husket å eksportere data?\n\n'+(le?'Sist eksportert: '+fmtDateTime(le)+' (denne enheten).':'Data er ikke eksportert fra denne enheten.')+'\n\nDette sletter '+used.length+' brukte registreringer for godt, også fra databasen. Det kan ikke angres.\n\nTrykk OK for å slette.'))return;
+  var le=lastExport(),lb=lastBackup();
+  if(!confirm('Har du husket å ta sikkerhetskopi og eksportere data?\n\n'
+    +(lb?'Siste sikkerhetskopi: '+fmtDateTime(lb)+'.':'Det er ikke tatt sikkerhetskopi.')+'\n'
+    +(le?'Sist eksportert: '+fmtDateTime(le)+'.':'Data er ikke eksportert.')
+    +'\n\nDette sletter '+used.length+' brukte registreringer for godt. Det kan ikke angres.\n\nTrykk OK for å slette.'))return;
   var ids=used.map(function(r){return r.id;});
   rows=rows.filter(function(r){return ids.indexOf(r.id)<0;});
   persist();renderTable();renderLager();renderAdmin();
-  await sbDeleteMany(ids);
 }
-async function sbDeleteMany(ids){
-  if(!sbActive()||!ids.length)return;
-  var t=Date.now();
-  setSbStatus('syncing','Sletter\u2026');
-  try{
-    await rawDeleteRows(ids);
-    clearPending('del',ids,t);clearPending('up',ids,t);
-    afterSync();
-  }catch(e){console.error('sbDeleteMany feil:',e);markPending('del',ids);syncFailed(e);}
+
+// ── Sikkerhetskopi ──────────────────────────────────────────────────────────
+// Alle data finnes bare i nettleseren på brettet. Sikkerhetskopien er en JSON-fil
+// som kan leses inn igjen (her eller på et nytt brett). Appen minner om å ta
+// kopi når det er gått mer enn BACKUP_DAYS dager.
+var BACKUP_KEY='labreagenser_last_backup',BACKUP_DAYS=30;
+function lastBackup(){try{return localStorage.getItem(BACKUP_KEY)||'';}catch(e){return'';}}
+function daysSince(iso){return Math.floor((Date.now()-new Date(iso).getTime())/86400000);}
+function downloadBackup(){
+  var data={app:'lab-reagenser',type:'sikkerhetskopi',version:1,savedAt:new Date().toISOString(),
+    rows:rows.map(function(r){var c=Object.assign({},r);delete c._new;return c;}),
+    katalog:katalog,settings:settings,pin:pinHash()};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lab-reagenser-sikkerhetskopi-'+today()+'.json';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  try{localStorage.setItem(BACKUP_KEY,data.savedAt);}catch(e){}
+  renderAdmin();renderBackupStatus();
+}
+function onRestoreFile(e){
+  var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  var fr=new FileReader();fr.onload=function(){restoreBackup(fr.result);};fr.readAsText(f);
+}
+function restoreBackup(txt){
+  var d;try{d=JSON.parse(txt);}catch(e){alert('Fila kan ikke leses. Velg en sikkerhetskopi fra Lab reagenser (.json).');return;}
+  if(!d||d.app!=='lab-reagenser'||!Array.isArray(d.rows)){alert('Fila er ikke en sikkerhetskopi fra Lab reagenser.');return;}
+  var kat=Array.isArray(d.katalog)?d.katalog:[];
+  if(!confirm('Gjenopprette sikkerhetskopien fra '+fmtDateTime(d.savedAt)+'?\n\n'
+    +'Den inneholder '+d.rows.length+' registreringer og '+kat.length+' reagenser i lagerlista.\n\n'
+    +'Alle data på dette brettet erstattes med innholdet i kopien. Det kan ikke angres.'))return;
+  rows=d.rows.map(function(x){var o=Object.assign({},x);delete o._new;return emptyRow(o);});
+  katalog=kat.map(katItem);katSort();
+  if(d.settings&&typeof d.settings==='object')settings=Object.assign({},DEFAULT_SETTINGS,d.settings);
+  if(typeof d.pin==='string'&&d.pin)lsSet(PIN_KEY,d.pin);
+  persist();persistKatalog();saveSettings();
+  collapsed.clear();autoCollapse();fillSettingsForm();applyIdentity();renderTable();renderLager();renderAdmin();renderBackupStatus();
+  alert('Sikkerhetskopien er gjenopprettet.');
+}
+function renderBackupStatus(){
+  var lb=lastBackup(),days=lb?daysSince(lb):null,due=rows.length>0&&(days===null||days>BACKUP_DAYS);
+  document.getElementById('backup-label').textContent='Lagres på denne enheten · '+(lb?'siste sikkerhetskopi '+fmtDate(lb.slice(0,10)):'ingen sikkerhetskopi ennå');
+  document.getElementById('backup-dot').style.background=due?'#cd8a00':'#3a8a5f';
+  document.getElementById('backup-warn').style.display=due?'flex':'none';
+  document.getElementById('backup-warn-text').textContent=lb
+    ?'Det er '+days+' dager siden siste sikkerhetskopi. Ta en ny under Admin, så data ikke går tapt hvis noe skjer med brettet.'
+    :'Det er ikke tatt sikkerhetskopi av dataene på dette brettet. Ta en under Admin, så data ikke går tapt hvis noe skjer med brettet.';
 }
 
 function onSearch(v){searchQuery=v.trim();renderTable();}
@@ -779,173 +801,9 @@ function autoCollapse(){
   });
 }
 
-// URL og anon key legges inn under Oppsett (lagres i settings)
-// Lim inn dine verdier fra supabase.com → Project Settings → API
-// ────────────────────────────────────────────────────────────────────────────
-
-var sbSyncTimer={};
-
-// ── Ventende endringer ──────────────────────────────────────────────────────
-// Endringer som ikke kom fram til databasen (f.eks. uten nett), huskes her og
-// sendes senere. Så lenge noe venter, hentes ikke data fra databasen, slik at
-// lokale endringer ikke blir overskrevet.
-var PENDING_KEY='labreagenser_pending_v1';
-var pending=(function(){
-  var p={up:{},del:{},kup:{},kdel:{}};
-  try{var raw=localStorage.getItem(PENDING_KEY);if(raw){var o=JSON.parse(raw);['up','del','kup','kdel'].forEach(function(k){if(o&&o[k])p[k]=o[k];});}}catch(e){}
-  return p;
-})();
-function savePending(){try{localStorage.setItem(PENDING_KEY,JSON.stringify(pending));}catch(e){}}
-function pendingCount(){return Object.keys(pending.up).length+Object.keys(pending.del).length+Object.keys(pending.kup).length+Object.keys(pending.kdel).length;}
-function markPending(kind,ids){
-  var t=Date.now();
-  ids.forEach(function(id){
-    pending[kind][id]=t;
-    if(kind==='del')delete pending.up[id];
-    if(kind==='kdel')delete pending.kup[id];
-  });
-  savePending();
-}
-// Fjerner bare det som ble markert før sendingen startet (t), så en ny
-// endring som feilet underveis ikke blir glemt.
-function clearPending(kind,ids,t){
-  ids.forEach(function(id){if(pending[kind][id]&&pending[kind][id]<=t)delete pending[kind][id];});
-  savePending();
-}
-// Statuslinja viser registreringer; feil i lagerlista vises på Lager-fanen
-function showPendingStatus(){
-  var n=Object.keys(pending.up).length+Object.keys(pending.del).length;
-  if(n)setSbStatus('syncing',n+(n>1?' endringer venter':' endring venter')+' p\u00e5 nett');
-  else setSbStatus('ok','Synkronisert');
-}
-function syncFailed(e){
-  if(e&&e.http)setSbStatus('error','Lagringsfeil ('+e.message+') \u2013 pr\u00f8ver igjen');
-  else showPendingStatus();
-}
-function afterSync(){
-  if(pendingCount())flushPending();else setSbStatus('ok','Synkronisert');
-}
-async function sbFetchOk(url,opts){
-  var r=await fetch(url,opts);
-  if(!r.ok){
-    var et=await r.text().catch(function(){return'';});
-    var err=new Error('HTTP '+r.status+(et?' \u2013 '+et.slice(0,120):''));err.http=true;throw err;
-  }
-  return r;
-}
-function dbRow(row,now){return{id:row.id,parent_id:row.parentId||null,navn:row.navn,storage:row.storage,ventana:row.ventana,lot:row.lot,exp:row.exp,mDato:row.mDato,mSign:row.mSign,kDato:row.kDato,kSign:row.kSign,tDato:row.tDato,tSign:row.tSign,komm:row.komm,updated_at:now};}
-async function rawUpsertRows(list){
-  var c=sbCreds(),now=new Date().toISOString();
-  for(var i=0;i<list.length;i+=200){
-    await sbFetchOk(c.url+'/rest/v1/reagenser',{method:'POST',headers:Object.assign({},sbHdr(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(list.slice(i,i+200).map(function(r){return dbRow(r,now);}))});
-  }
-}
-function inList(ids){return encodeURIComponent(ids.map(function(id){return'"'+String(id).replace(/"/g,'')+'"';}).join(','));}
-async function rawDeleteRows(ids){
-  var c=sbCreds();
-  for(var i=0;i<ids.length;i+=100){
-    await sbFetchOk(c.url+'/rest/v1/reagenser?id=in.('+inList(ids.slice(i,i+100))+')',{method:'DELETE',headers:sbHdr()});
-  }
-}
-// Sender alt som venter. Returnerer true når registreringene er i databasen.
-var flushing=null;
-function flushPending(){
-  if(flushing)return flushing;
-  flushing=(async function(){
-    try{
-      if(!sbActive())return true;
-      var ok=true,t=Date.now();
-      var upIds=Object.keys(pending.up);
-      if(upIds.length){
-        try{
-          var list=rows.filter(function(r){return pending.up[r.id];});
-          if(list.length)await rawUpsertRows(list);
-          clearPending('up',upIds,t);
-        }catch(e){ok=false;syncFailed(e);}
-      }
-      var delIds=Object.keys(pending.del);
-      if(ok&&delIds.length){
-        try{await rawDeleteRows(delIds);clearPending('del',delIds,t);}
-        catch(e){ok=false;syncFailed(e);}
-      }
-      await flushKatalog(t);
-      if(ok){if(pendingCount())showPendingStatus();else setSbStatus('ok','Synkronisert');}
-      return ok;
-    }finally{flushing=null;}
-  })();
-  return flushing;
-}
-window.addEventListener('online',function(){if(sbActive()&&pendingCount())sbLoad(false);});
-setInterval(function(){if(sbActive()&&pendingCount())flushPending();},30000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&sbActive()&&pendingCount())flushPending();});
-function sbCreds(){return{url:String(settings.sbUrl||'').trim().replace(/\/$/,''),key:String(settings.sbKey||'').trim()};}
-function sbActive(){var c=sbCreds();return !!(c.url&&c.key);}
-function sbHdr(){var c=sbCreds();return{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'application/json','Prefer':'return=representation'};}
-
-function setSbStatus(state,msg){
-  var dot=document.getElementById('sb-dot'),lbl=document.getElementById('sb-label');
-  if(!dot)return;
-  var colors={ok:'#3a8a5f',error:'#c0392b',syncing:'#cd8a00',idle:'#cdd6db'};
-  dot.style.background=colors[state]||colors.idle;
-  lbl.textContent=msg||'';
-  lbl.style.color=state==='error'?'#c0392b':state==='ok'?'#2a7a52':'#5c6b73';
-}
-
-async function sbLoad(showAlert){
-  if(!sbActive())return;
-  if(pendingCount()){
-    setSbStatus('syncing','Sender ventende endringer\u2026');
-    var sent=await flushPending();
-    if(!sent||Object.keys(pending.up).length||Object.keys(pending.del).length){
-      showPendingStatus();
-      if(showAlert)alert('Ingen kontakt med databasen. Endringene dine er lagret p\u00e5 enheten og sendes n\u00e5r nettet er tilbake.');
-      return false;
-    }
-  }
-  setSbStatus('syncing','Laster inn\u2026');
-  var c=sbCreds();
-  try{
-    var r=await fetch(c.url+'/rest/v1/reagenser?select=*&order=updated_at.asc',{headers:sbHdr()});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    var data=await r.json();
-    rows=data.map(function(x){return emptyRow({id:x.id,parentId:x.parent_id||null,navn:x.navn||'',storage:x.storage==='rom'?'rom':'kjol',ventana:x.ventana||'',lot:x.lot||'',exp:x.exp||'',mDato:x.mDato||'',mSign:x.mSign||'',kDato:x.kDato||'',kSign:x.kSign||'',tDato:x.tDato||'',tSign:x.tSign||'',komm:x.komm||''});});
-    persist();autoCollapse();renderTable();
-    await sbLoadKatalog();
-    await sbLoadPin();
-    if(pendingCount()){showPendingStatus();return true;}
-    setSbStatus('ok','Synkronisert');
-    if(showAlert)setSbStatus('ok','Oppdatert ('+rows.length+' rader)');
-    return true;
-  }catch(e){
-    setSbStatus('error','Tilkoblingsfeil');
-    if(showAlert)alert('Kunne ikke laste fra Supabase: '+(e.message||e));
-    return false;
-  }
-}
-
-// Tar én rad eller en liste med rader (lagres i én forespørsel)
-async function sbUpsert(rowOrRows){
-  if(!sbActive())return;
-  var list=Array.isArray(rowOrRows)?rowOrRows:[rowOrRows],ids=list.map(function(r){return r.id;}),t=Date.now();
-  setSbStatus('syncing','Lagrer\u2026');
-  try{
-    await rawUpsertRows(list);
-    clearPending('up',ids,t);
-    afterSync();
-  }catch(e){console.error('sbUpsert feil:',e);markPending('up',ids);syncFailed(e);}
-}
-
-async function sbDelete(id){return sbDeleteMany([id]);}
-
-function debounceSbUpsert(row){
-  clearTimeout(sbSyncTimer[row.id]);
-  sbSyncTimer[row.id]=setTimeout(function(){sbUpsert(row);},800);
-}
-
 // ── PIN-kode for Admin og Oppsett ───────────────────────────────────────────
-// Koden lagres som saltet SHA-256 i Supabase-tabellen app_innstillinger (gjelder alle enheter),
-// med kopi lokalt. Uten Supabase gjelder den bare denne enheten.
-var PIN_KEY='labreagenser_pin',PIN_PENDING_KEY='labreagenser_pin_pending',SET_TABLE='app_innstillinger';
+// Koden lagres som saltet SHA-256 på brettet og følger med i sikkerhetskopien.
+var PIN_KEY='labreagenser_pin';
 var LOCK_AFTER_MS=15*60*1000;
 var unlocked=false,lastActivity=Date.now(),failCount=0,failUntil=0;
 function lsGet(k){try{return localStorage.getItem(k)||'';}catch(e){return'';}}
@@ -963,26 +821,6 @@ async function makePinHash(pin){
 async function checkPin(pin){
   var st=pinHash().split(':');if(st.length!==2)return false;
   return await sha256(st[0]+':'+pin)===st[1];
-}
-async function sbSetFetch(path,opts){
-  var c=sbCreds();
-  var r=await fetch(c.url+'/rest/v1/'+SET_TABLE+path,Object.assign({headers:sbHdr()},opts||{}));
-  if(!r.ok){var et=await r.text().catch(function(){return'';});var e=new Error('HTTP '+r.status);e.missing=r.status===404||/PGRST205|42P01/.test(et);throw e;}
-  return r;
-}
-async function sbUpsertPin(hash){
-  await sbSetFetch('',{method:'POST',headers:Object.assign({},sbHdr(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify([{nokkel:'admin_pin',verdi:hash,updated_at:new Date().toISOString()}])});
-}
-// Databasen bestemmer. Slettes raden der, er koden nullstilt på alle enheter.
-async function sbLoadPin(){
-  if(!sbActive())return;
-  try{
-    var data=await (await sbSetFetch('?nokkel=eq.admin_pin&select=verdi')).json();
-    if(data.length){lsSet(PIN_KEY,data[0].verdi);lsSet(PIN_PENDING_KEY,'');}
-    else if(lsGet(PIN_PENDING_KEY)&&pinHash()){await sbUpsertPin(pinHash());lsSet(PIN_PENDING_KEY,'');}
-    else lsSet(PIN_KEY,'');
-  }catch(e){/* tabellen mangler eller nett nede: behold lokal kode */}
-  if((currentTab==='admin'||currentTab==='oppsett'))showTab(currentTab);
 }
 async function tryUnlock(){
   var inp=document.getElementById('lock-pin'),msg=document.getElementById('lock-msg');
@@ -1016,9 +854,7 @@ async function savePin(){
   var hash=await makePinHash(n);
   lsSet(PIN_KEY,hash);unlocked=true;lastActivity=Date.now();
   renderPin();
-  if(!sbActive()){say('Lagret. Gjelder bare denne enheten (ikke koblet til database).',true);return;}
-  try{await sbUpsertPin(hash);lsSet(PIN_PENDING_KEY,'');say('Lagret for alle enheter.',true);}
-  catch(e){lsSet(PIN_PENDING_KEY,'1');say(e.missing?'Lagret på denne enheten. Tabellen «'+SET_TABLE+'» mangler i Supabase (se supabase.sql).':'Lagret på denne enheten, men ikke i databasen ('+e.message+').',true);}
+  say('PIN-koden er lagret.',true);
 }
 ['pointerdown','keydown'].forEach(function(ev){document.addEventListener(ev,function(){lastActivity=Date.now();},true);});
 function checkIdle(){if(unlocked&&Date.now()-lastActivity>LOCK_AFTER_MS)lockNow();}
@@ -1093,7 +929,6 @@ function removeLogin(){
 
 // ── Lager / reagenskatalog ──────────────────────────────────────────────────
 var KKEY = 'labreagenser_katalog_v1';
-var KAT_TABLE = 'reagens_katalog';
 var katalog = [];
 try{var kraw=localStorage.getItem(KKEY);katalog=kraw?JSON.parse(kraw).map(katItem):[];}catch(e){katalog=[];}
 
@@ -1103,53 +938,6 @@ function persistKatalog(){try{localStorage.setItem(KKEY,JSON.stringify(katalog))
 function findKat(title){var n=norm(title);return katalog.find(function(k){return norm(k.tittel)===n;});}
 function navnWarn(v){return katalog.length>0&&norm(v)!==''&&!findKat(v);}
 function katSort(){katalog.sort(function(a,b){return a.tittel.localeCompare(b.tittel,'nb');});}
-function setKatStatus(msg){var el=document.getElementById('kat-status');el.textContent=msg||'';el.style.display=msg?'block':'none';}
-
-async function sbKatFetch(path,opts){
-  var c=sbCreds();
-  var r=await fetch(c.url+'/rest/v1/'+KAT_TABLE+path,Object.assign({headers:sbHdr()},opts||{}));
-  if(!r.ok){
-    var et=await r.text().catch(function(){return'';});
-    if(r.status===404||/PGRST205|42P01/.test(et))throw new Error('Tabellen \u00ab'+KAT_TABLE+'\u00bb finnes ikke i Supabase enn\u00e5. Lagerlista lagres bare p\u00e5 denne enheten til den er opprettet (se supabase.sql).');
-    throw new Error('Lagerlista kunne ikke synkroniseres (HTTP '+r.status+').');
-  }
-  return r;
-}
-async function sbLoadKatalog(){
-  if(!sbActive())return;
-  // Lagerlista overskrives ikke mens lokale endringer i den venter
-  if(Object.keys(pending.kup).length||Object.keys(pending.kdel).length)return;
-  try{
-    var data=await (await sbKatFetch('?select=*&order=tittel.asc')).json();
-    if(!data.length&&katalog.length){markPending('kup',katalog.map(function(k){return k.id;}));flushPending();setKatStatus('');return;}
-    katalog=data.map(katItem);katSort();persistKatalog();setKatStatus('');
-    renderTable();renderLager();
-  }catch(e){setKatStatus(e.message);}
-}
-async function rawUpsertKat(items){
-  var now=new Date().toISOString();
-  await sbKatFetch('',{method:'POST',headers:Object.assign({},sbHdr(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(items.map(function(k){return{id:k.id,tittel:k.tittel,leverandor:k.leverandor,updated_at:now};}))});
-}
-async function sbUpsertKat(item){
-  if(!sbActive())return;
-  var t=Date.now();
-  try{await rawUpsertKat([item]);clearPending('kup',[item.id],t);setKatStatus('');afterSync();}
-  catch(e){markPending('kup',[item.id]);setKatStatus(e.message);showPendingStatus();}
-}
-async function sbDeleteKat(id){
-  if(!sbActive())return;
-  var t=Date.now();
-  try{await sbKatFetch('?id=in.('+inList([id])+')',{method:'DELETE'});clearPending('kdel',[id],t);clearPending('kup',[id],t);setKatStatus('');afterSync();}
-  catch(e){markPending('kdel',[id]);setKatStatus(e.message);showPendingStatus();}
-}
-async function flushKatalog(t){
-  var up=Object.keys(pending.kup),del=Object.keys(pending.kdel);
-  try{
-    if(up.length){var items=katalog.filter(function(k){return pending.kup[k.id];});if(items.length)await rawUpsertKat(items);clearPending('kup',up,t);}
-    if(del.length){await sbKatFetch('?id=in.('+inList(del)+')',{method:'DELETE'});clearPending('kdel',del,t);}
-    if(up.length||del.length)setKatStatus('');
-  }catch(e){setKatStatus(e.message);}
-}
 
 // Beholdning: alle enheter (rad + underrader) uten «tatt i bruk»-dato, gruppert på tittel
 function stockByTitle(){
@@ -1234,14 +1022,14 @@ function saveKat(){
     var old=item.tittel;
     if(old!==tittel){
       var hits=rows.filter(function(r){return !r.parentId&&norm(r.navn)===norm(old);});
-      hits.forEach(function(r){r.navn=tittel;sbUpsert(r);});
+      hits.forEach(function(r){r.navn=tittel;});
       if(hits.length)persist();
     }
     item.tittel=tittel;item.leverandor=lev;
   }else{
     item={id:genId(),tittel:tittel,leverandor:lev};katalog.push(item);
   }
-  katSort();persistKatalog();sbUpsertKat(item);
+  katSort();persistKatalog();
   closeKatForm();renderLager();renderTable();
 }
 function deleteKat(){
@@ -1249,7 +1037,7 @@ function deleteKat(){
   var item=katalog.find(function(k){return k.id===id;});if(!item)return;
   if(!confirm('Slette \u00ab'+item.tittel+'\u00bb fra lagerlista? Registreringene under Reagenser blir ikke slettet.'))return;
   katalog=katalog.filter(function(k){return k.id!==id;});
-  persistKatalog();sbDeleteKat(id);
+  persistKatalog();
   closeKatForm();renderLager();renderTable();
 }
 
@@ -1305,19 +1093,17 @@ function followAc(e){
 document.addEventListener('scroll',followAc,true);
 window.addEventListener('resize',followAc);
 
-function updateSbBar(){
-  var active=sbActive();
-  document.getElementById('sb-bar').style.display=active?'flex':'none';
-  document.getElementById('local-bar').style.display=active?'none':'flex';
-}
-
 // ── Init ────────────────────────────────────────────────────────────────────
 function bootApp(){
   document.getElementById('printdate').textContent=today();
   try{var raw=localStorage.getItem(SKEY);rows=raw?JSON.parse(raw):[];if(!Array.isArray(rows))rows=[];}catch(e){rows=[];}
   autoCollapse();renderTable();
-  updateSbBar();
-  if(sbActive())sbLoad(false);
+  renderBackupStatus();
+  // Rydd bort det v1 lagret for Supabase-tilkoblingen
+  ['labreagenser_pending_v1','labreagenser_pin_pending'].forEach(function(k){lsSet(k,'');});
+  if('sbUrl' in settings||'sbKey' in settings){delete settings.sbUrl;delete settings.sbKey;saveSettings();}
+  // Be nettleseren om ikke å slette appens data automatisk
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 }
 bootApp();
 showLoginIfNeeded();
