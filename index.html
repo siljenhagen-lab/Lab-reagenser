@@ -779,7 +779,8 @@ function restoreBackup(txt){
   rows=d.rows.map(function(x){var o=Object.assign({},x);delete o._new;return emptyRow(o);});
   katalog=kat.map(katItem);katSort();
   if(d.settings&&typeof d.settings==='object')settings=Object.assign({},DEFAULT_SETTINGS,d.settings);
-  if(typeof d.pin==='string'&&d.pin)lsSet(PIN_KEY,d.pin);
+  // Glemt PIN-kode: svar Avbryt her, så beholdes brettets nåværende kode (eller ingen), og en ny kan settes
+  if(typeof d.pin==='string'&&d.pin&&confirm('Sikkerhetskopien har en PIN-kode for Admin og Oppsett. Vil du ta den med?\n\nTrykk Avbryt hvis PIN-koden er glemt. Da kan du sette en ny under Admin etterpå.'))lsSet(PIN_KEY,d.pin);
   persist();persistKatalog();saveSettings();
   collapsed.clear();autoCollapse();fillSettingsForm();applyIdentity();renderTable();renderLager();renderAdmin();renderBackupStatus();
   alert('Sikkerhetskopien er gjenopprettet.');
