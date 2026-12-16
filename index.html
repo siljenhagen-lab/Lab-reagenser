@@ -186,14 +186,21 @@ input,button,textarea{font-family:inherit;}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 26px;border-bottom:1px solid #e7ecef;">
         <button class="tbtn" style="color:#2f6076;border-color:#b9c7cf;" onclick="openKatForm()">+ Ny</button>
-        <input id="lager-search" type="search" placeholder="S&#248;k tittel / leverand&#248;r&#8230;" oninput="renderLager()" style="border:1px solid #c7d0d6;border-radius:8px;padding:9px 12px;font-size:13px;width:220px;outline:none;background:#fff;color:#1b2227;">
+        <input id="lager-search" type="search" placeholder="S&#248;k tittel, leverand&#248;r, varenr.&#8230;" oninput="renderLager()" style="border:1px solid #c7d0d6;border-radius:8px;padding:9px 12px;font-size:13px;width:220px;outline:none;background:#fff;color:#1b2227;">
+        <select id="lager-bestiller" onchange="renderLager()" title="Vis bare reagensene til &#233;n bestillingsansvarlig" style="border:1px solid #c7d0d6;border-radius:8px;padding:9px 10px;font-size:13px;background:#fff;color:#1b2227;max-width:220px;"></select>
         <div id="lager-total" style="font-size:12.5px;color:#5c6b73;"></div>
+        <div style="flex:1;"></div>
+        <button class="tbtn" onclick="exportKatalogXlsx()" title="Last ned lagerlista som Excel-fil">Eksporter til Excel</button>
+        <button class="tbtn" onclick="document.getElementById('kat-import').click()" title="Les inn en redigert lagerliste (Excel eller CSV)">Importer fra Excel</button>
+        <input id="kat-import" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onchange="onKatImport(event)" style="display:none;">
       </div>
       <div id="kat-form" style="display:none;padding:18px 26px;border-bottom:1px solid #e7ecef;background:#f7fafb;">
         <input type="hidden" id="kat-id">
         <div style="display:flex;flex-direction:column;gap:12px;max-width:480px;">
           <div><label class="set-label" for="kat-tittel">Tittel</label><input class="set-input" id="kat-tittel" placeholder="f.eks. anti-CD20" autocomplete="off"></div>
           <div><label class="set-label" for="kat-lev">Leverand&#248;r</label><input class="set-input" id="kat-lev" autocomplete="off"></div>
+          <div><label class="set-label" for="kat-varenr">Varenummer / artikkelnummer</label><input class="set-input" id="kat-varenr" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          <div><label class="set-label" for="kat-bestiller">Bestillingsansvarlig</label><input class="set-input" id="kat-bestiller" list="bestiller-list" autocomplete="off"><datalist id="bestiller-list"></datalist></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button class="tbtn" style="color:#fff;background:#2f6076;border-color:#2f6076;" onclick="saveKat()">Lagre</button>
             <button class="tbtn" onclick="closeKatForm()">Avbryt</button>
@@ -734,14 +741,14 @@ function exportCsv(){
     lines.push(line([top.navn,parent?'Glass':'Hovedrad',k?k.leverandor:'',top.storage==='kjol'?'Kjøleskap':'Romtemperatur'].concat(ex?[top.ventana]:[]).concat([r.lot,r.exp,expSt(r.exp).label,r.mDato,r.mSign,r.kDato,r.kSign,r.tDato,r.tSign,r.komm])));
   });
   lines.push('','"LAGER"');
-  lines.push(line(['Tittel','Leverandør','På lager','Utløpt','Utløper snart','Gyldig','Ingen utløpsdato','Første utløp','I lagerlista']));
+  lines.push(line(['Tittel','Leverandør','Varenummer','Bestillingsansvarlig','På lager','Utløpt','Utløper snart','Gyldig','Ingen utløpsdato','Første utløp','I lagerlista']));
   var stock=stockByTitle();
   katalog.forEach(function(k){
     var m=stock[norm(k.tittel)]||{total:0,red:0,yellow:0,green:0,none:0,first:''};
-    lines.push(line([k.tittel,k.leverandor,m.total,m.red,m.yellow,m.green,m.none,m.first,'Ja']));
+    lines.push(line([k.tittel,k.leverandor,k.varenr,k.bestiller,m.total,m.red,m.yellow,m.green,m.none,m.first,'Ja']));
   });
   Object.keys(stock).filter(function(t){return !findKat(t);}).forEach(function(t){
-    var m=stock[t];lines.push(line([m.title,'',m.total,m.red,m.yellow,m.green,m.none,m.first,'Nei']));
+    var m=stock[t];lines.push(line([m.title,'','','',m.total,m.red,m.yellow,m.green,m.none,m.first,'Nei']));
   });
   var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lab-reagenser-'+today()+'.csv';a.click();
@@ -969,7 +976,16 @@ var KKEY = 'labreagenser_katalog_v1';
 var katalog = [];
 try{var kraw=localStorage.getItem(KKEY);katalog=kraw?JSON.parse(kraw).map(katItem):[];}catch(e){katalog=[];}
 
-function katItem(x){return{id:x.id||genId(),tittel:String(x.tittel||''),leverandor:String(x.leverandor||'')};}
+function katItem(x){return{id:x.id||genId(),tittel:String(x.tittel||''),leverandor:String(x.leverandor||''),varenr:String(x.varenr||''),bestiller:String(x.bestiller||'')};}
+function bestillere(){var m={};katalog.forEach(function(k){var b=k.bestiller.trim();if(b)m[norm(b)]=m[norm(b)]||b;});return Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return a.localeCompare(b,'nb');});}
+// Når en tittel endres, får registreringene under Reagenser den nye tittelen
+function renameRegistrations(oldT,newT){
+  if(oldT===newT)return 0;
+  var hits=rows.filter(function(r){return !r.parentId&&norm(r.navn)===norm(oldT);});
+  hits.forEach(function(r){r.navn=newT;});
+  if(hits.length)persist();
+  return hits.length;
+}
 function norm(v){return String(v||'').trim().toLowerCase();}
 function persistKatalog(){try{localStorage.setItem(KKEY,JSON.stringify(katalog));}catch(e){}}
 function findKat(title){var n=norm(title);return katalog.find(function(k){return norm(k.tittel)===n;});}
@@ -1016,10 +1032,22 @@ function lagerItemHtml(title,sub,m,attrs){
 function renderLager(){
   var list=document.getElementById('lager-list');if(!list)return;
   var q=norm(document.getElementById('lager-search').value);
+  var sel=document.getElementById('lager-bestiller'),cur=sel.value,bs=bestillere();
+  sel.innerHTML='<option value="">Alle bestillingsansvarlige</option>'+bs.map(function(b){return'<option value="'+h(b)+'">'+h(b)+'</option>';}).join('')
+    +(katalog.some(function(k){return !k.bestiller.trim();})?'<option value="__ingen">Uten bestillingsansvarlig</option>':'');
+  sel.value=(cur==='__ingen'||bs.indexOf(cur)>=0)?cur:'';
+  var bf=sel.value;
+  document.getElementById('bestiller-list').innerHTML=bs.map(function(b){return'<option value="'+h(b)+'">';}).join('');
   var stock=stockByTitle();
-  var items=katalog.filter(function(k){return !q||norm(k.tittel).includes(q)||norm(k.leverandor).includes(q);});
+  var items=katalog.filter(function(k){
+    if(bf==='__ingen'?k.bestiller.trim():(bf&&norm(k.bestiller)!==norm(bf)))return false;
+    return !q||[k.tittel,k.leverandor,k.varenr,k.bestiller].some(function(v){return norm(v).includes(q);});
+  });
   list.innerHTML=items.map(function(k){
-    return lagerItemHtml(k.tittel,k.leverandor?h(k.leverandor):'<i>Ingen leverand&#248;r</i>',stock[norm(k.tittel)],'data-kat="'+h(k.id)+'"');
+    var sub=[k.leverandor?h(k.leverandor):'<i>Ingen leverand&#248;r</i>'];
+    if(k.varenr)sub.push('Varenr. '+h(k.varenr));
+    if(k.bestiller)sub.push('Bestiller: '+h(k.bestiller));
+    return lagerItemHtml(k.tittel,sub.join(' &middot; '),stock[norm(k.tittel)],'data-kat="'+h(k.id)+'"');
   }).join('');
   var empty=document.getElementById('lager-empty');
   empty.style.display=items.length?'none':'block';
@@ -1041,6 +1069,8 @@ function openKatForm(item,prefill){
   document.getElementById('kat-id').value=item?item.id:'';
   document.getElementById('kat-tittel').value=item?item.tittel:(prefill||'');
   document.getElementById('kat-lev').value=item?item.leverandor:'';
+  document.getElementById('kat-varenr').value=item?item.varenr:'';
+  document.getElementById('kat-bestiller').value=item?item.bestiller:'';
   document.getElementById('kat-del').style.display=item?'':'none';
   document.getElementById('kat-form').style.display='block';
   window.scrollTo(0,0);
@@ -1051,24 +1081,193 @@ function saveKat(){
   var id=document.getElementById('kat-id').value;
   var tittel=document.getElementById('kat-tittel').value.trim();
   var lev=document.getElementById('kat-lev').value.trim();
+  var varenr=document.getElementById('kat-varenr').value.trim();
+  var bestiller=document.getElementById('kat-bestiller').value.trim();
   if(!tittel){alert('Tittel m\u00e5 fylles ut.');return;}
   var dup=findKat(tittel);
   if(dup&&dup.id!==id){alert('\u00ab'+dup.tittel+'\u00bb finnes allerede i lagerlista.');return;}
   var item=id&&katalog.find(function(k){return k.id===id;});
   if(item){
-    var old=item.tittel;
-    if(old!==tittel){
-      var hits=rows.filter(function(r){return !r.parentId&&norm(r.navn)===norm(old);});
-      hits.forEach(function(r){r.navn=tittel;});
-      if(hits.length)persist();
-    }
-    item.tittel=tittel;item.leverandor=lev;
+    renameRegistrations(item.tittel,tittel);
+    item.tittel=tittel;item.leverandor=lev;item.varenr=varenr;item.bestiller=bestiller;
   }else{
-    item={id:genId(),tittel:tittel,leverandor:lev};katalog.push(item);
+    item=katItem({tittel:tittel,leverandor:lev,varenr:varenr,bestiller:bestiller});katalog.push(item);
   }
   katSort();persistKatalog();
   closeKatForm();renderLager();renderTable();
 }
+// ── Lagerliste til og fra Excel ─────────────────────────────────────────────
+// Appen bruker ingen eksterne biblioteker, så .xlsx lages og leses her:
+// en xlsx-fil er en zip med XML-filer. Import tar også imot CSV.
+var KAT_COLS=[['tittel','Tittel'],['leverandor','Leverandør'],['varenr','Varenummer / artikkelnummer'],['bestiller','Bestillingsansvarlig'],['id','ID (ikke endre)']];
+var CRC_TABLE=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC_TABLE[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function zipStore(files){ // [{name,data:Uint8Array}] → Blob (uten komprimering)
+  var enc=new TextEncoder(),parts=[],central=[],off=0;
+  files.forEach(function(f){
+    var nm=enc.encode(f.name),d=f.data,crc=crc32(d);
+    var lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint32(14,crc,true);lh.setUint32(18,d.length,true);lh.setUint32(22,d.length,true);lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,d);
+    var ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint32(16,crc,true);ch.setUint32(20,d.length,true);ch.setUint32(24,d.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer),nm);
+    off+=30+nm.length+d.length;
+  });
+  var csize=central.reduce(function(a,x){return a+x.length;},0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,csize,true);end.setUint32(16,off,true);
+  return new Blob(parts.concat(central,[new Uint8Array(end.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xmlEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');}
+function colName(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+function buildXlsx(sheetName,table,widths){
+  var enc=new TextEncoder();
+  var rowsXml=table.map(function(r,ri){return'<row r="'+(ri+1)+'">'+r.map(function(v,ci){return'<c r="'+colName(ci)+(ri+1)+'" t="inlineStr"'+(ri===0?' s="1"':'')+'><is><t xml:space="preserve">'+xmlEsc(v)+'</t></is></c>';}).join('')+'</row>';}).join('');
+  var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths.map(function(w,i){return'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';}).join('')+'</cols><sheetData>'+rowsXml+'</sheetData></worksheet>';
+  var f=function(n,x){return{name:n,data:enc.encode(x)};};
+  return zipStore([
+    f('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+    f('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+    f('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xmlEsc(sheetName)+'" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+    f('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
+    f('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'),
+    f('xl/worksheets/sheet1.xml',sheet)
+  ]);
+}
+function exportKatalogXlsx(){
+  var table=[KAT_COLS.map(function(c){return c[1];})].concat(katalog.map(function(k){return KAT_COLS.map(function(c){return k[c[0]];});}));
+  var blob=buildXlsx('Lagerliste',table,[34,24,26,24,18]);
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lagerliste-'+today()+'.xlsx';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+// Leser en zip (xlsx) og returnerer {navn: Uint8Array}
+async function unzip(buf){
+  var dv=new DataView(buf),u8=new Uint8Array(buf),dec=new TextDecoder(),out={};
+  var e=-1;for(var i=u8.length-22;i>=Math.max(0,u8.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
+  if(e<0)throw new Error('ikke en gyldig Excel-fil');
+  var n=dv.getUint16(e+10,true),p=dv.getUint32(e+16,true);
+  for(var k=0;k<n;k++){
+    var method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nlen=dv.getUint16(p+28,true),xlen=dv.getUint16(p+30,true),clen=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    var name=dec.decode(u8.subarray(p+46,p+46+nlen));
+    var ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),data=u8.subarray(ds,ds+csize);
+    if(method===0)out[name]=data;
+    else if(method===8)out[name]=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    p+=46+nlen+xlen+clen;
+  }
+  return out;
+}
+async function readXlsx(buf){
+  var z=await unzip(buf),dec=new TextDecoder();
+  var xml=function(n){return z[n]?new DOMParser().parseFromString(dec.decode(z[n]),'application/xml'):null;};
+  var byTag=function(d,t){return d?Array.prototype.slice.call(d.getElementsByTagNameNS('*',t)):[];};
+  // Første ark i arbeidsboka
+  var wb=xml('xl/workbook.xml'),rels=xml('xl/_rels/workbook.xml.rels'),path='xl/worksheets/sheet1.xml';
+  var first=byTag(wb,'sheet')[0];
+  if(first){
+    var rid=first.getAttribute('r:id')||first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    var rel=byTag(rels,'Relationship').find(function(r){return r.getAttribute('Id')===rid;});
+    if(rel){var tg=rel.getAttribute('Target');path=tg.charAt(0)==='/'?tg.slice(1):'xl/'+tg.replace(/^\.\//,'');}
+  }
+  var shared=byTag(xml('xl/sharedStrings.xml'),'si').map(function(si){return byTag(si,'t').map(function(t){return t.textContent;}).join('');});
+  var sh=xml(path);if(!sh)throw new Error('fant ikke regnearket i fila');
+  return byTag(sh,'row').map(function(r){
+    var arr=[];
+    byTag(r,'c').forEach(function(c){
+      var ref=c.getAttribute('r')||'',col=0,m=ref.match(/^[A-Z]+/);
+      if(m){for(var i=0;i<m[0].length;i++)col=col*26+(m[0].charCodeAt(i)-64);col--;}else col=arr.length;
+      var t=c.getAttribute('t'),v=byTag(c,'v')[0],val='';
+      if(t==='s')val=v?shared[+v.textContent]||'':'';
+      else if(t==='inlineStr')val=byTag(c,'t').map(function(x){return x.textContent;}).join('');
+      else val=v?v.textContent:'';
+      arr[col]=val;
+    });
+    for(var i=0;i<arr.length;i++)if(arr[i]==null)arr[i]='';
+    return arr;
+  });
+}
+function readCsv(txt){
+  txt=txt.replace(/^\ufeff/,'');
+  var first=txt.split(/\r?\n/)[0],delim=(first.split(';').length>=first.split(',').length)?';':',';
+  var out=[],row=[],cell='',q=false;
+  for(var i=0;i<txt.length;i++){
+    var ch=txt[i];
+    if(q){if(ch==='"'){if(txt[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=ch;}
+    else if(ch==='"')q=true;
+    else if(ch===delim){row.push(cell);cell='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(cell);out.push(row);row=[];cell='';}
+    else cell+=ch;
+  }
+  if(cell||row.length){row.push(cell);out.push(row);}
+  return out;
+}
+function katColumn(header){
+  var x=norm(header);
+  if(x==='id'||x.indexOf('id (')===0)return'id';
+  if(x.indexOf('tittel')>=0||x==='navn'||x.indexOf('reagens')>=0)return'tittel';
+  if(x.indexOf('leverand')>=0)return'leverandor';
+  if(x.indexOf('bestill')>=0||x.indexOf('ansvarlig')>=0)return'bestiller';
+  if(x.indexOf('vare')>=0||x.indexOf('artikkel')>=0)return'varenr';
+  return null;
+}
+function onKatImport(e){
+  var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  var isCsv=/\.csv$/i.test(f.name);
+  var fr=new FileReader();
+  fr.onload=async function(){
+    var table;
+    try{table=isCsv?readCsv(new TextDecoder().decode(fr.result)):await readXlsx(fr.result);}
+    catch(err){alert('Fila kunne ikke leses ('+(err.message||err)+'). Bruk en fil eksportert fra Lager, lagret som Excel (.xlsx) eller CSV.');return;}
+    importKatalog(table,f.name);
+  };
+  fr.readAsArrayBuffer(f);
+}
+function importKatalog(table,fileName){
+  var hi=table.findIndex(function(r){return r.some(function(v){return katColumn(v)==='tittel';});});
+  if(hi<0){alert('Fant ingen kolonne som heter «Tittel». Bruk en fil eksportert fra Lager.');return;}
+  var map={};table[hi].forEach(function(v,i){var c=katColumn(v);if(c&&map[c]==null)map[c]=i;});
+  var get=function(r,c){return map[c]==null?'':String(r[map[c]]==null?'':r[map[c]]).trim();};
+  var incoming=[],skipped=0;
+  table.slice(hi+1).forEach(function(r){
+    var t=get(r,'tittel');
+    if(!t){if(r.some(function(v){return String(v||'').trim();}))skipped++;return;}
+    incoming.push({id:get(r,'id'),tittel:t,leverandor:get(r,'leverandor'),varenr:get(r,'varenr'),bestiller:get(r,'bestiller')});
+  });
+  // Doble titler i fila
+  var seen={},dup=[];
+  incoming.forEach(function(x){var n=norm(x.tittel);if(seen[n])dup.push(x.tittel);seen[n]=1;});
+  if(dup.length){alert('Disse titlene står mer enn én gang i fila:\n\n'+dup.join('\n')+'\n\nRett fila og prøv igjen. Ingenting er endret.');return;}
+  // Koble til eksisterende: først på ID, så på tittel
+  var used={},plan=[];
+  incoming.forEach(function(x){
+    var item=(x.id&&katalog.find(function(k){return k.id===x.id&&!used[k.id];}))||katalog.find(function(k){return !used[k.id]&&norm(k.tittel)===norm(x.tittel);});
+    if(item)used[item.id]=1;
+    plan.push({item:item,x:x});
+  });
+  var nye=plan.filter(function(p){return !p.item;}).length;
+  var endret=plan.filter(function(p){return p.item&&['tittel','leverandor','varenr','bestiller'].some(function(c){return p.item[c]!==p.x[c];});}).length;
+  var mangler=katalog.filter(function(k){return !used[k.id];});
+  if(!confirm('Importere lagerlista fra «'+fileName+'»?\n\n'+nye+' nye, '+endret+' endres, '+(plan.length-nye-endret)+' uendret.'
+    +(mangler.length?'\n'+mangler.length+' reagenser i appen finnes ikke i fila.':'')
+    +(skipped?'\n'+skipped+' rader uten tittel hoppes over.':'')))return;
+  var fjern=mangler.length>0&&confirm(mangler.length+' reagenser i appen finnes ikke i fila:\n\n'+mangler.slice(0,15).map(function(k){return k.tittel;}).join('\n')+(mangler.length>15?'\n…':'')
+    +'\n\nOK = fjern dem fra lagerlista.\nAvbryt = behold dem.\n\nRegistreringene under Reagenser slettes ikke.');
+  // Sjekk at titlene blir unike når de som beholdes, er med
+  var finalTitles={},clash=[];
+  plan.forEach(function(p){finalTitles[norm(p.x.tittel)]=1;});
+  if(!fjern)mangler.forEach(function(k){if(finalTitles[norm(k.tittel)])clash.push(k.tittel);});
+  if(clash.length){alert('Disse titlene ville stått to ganger i lagerlista:\n\n'+clash.join('\n')+'\n\nRett fila, eller fjern reagensene som ikke er i fila. Ingenting er endret.');return;}
+  var renamed=0;
+  plan.forEach(function(p){
+    if(p.item){
+      renamed+=renameRegistrations(p.item.tittel,p.x.tittel);
+      p.item.tittel=p.x.tittel;p.item.leverandor=p.x.leverandor;p.item.varenr=p.x.varenr;p.item.bestiller=p.x.bestiller;
+    }else katalog.push(katItem(p.x));
+  });
+  if(fjern){var gone={};mangler.forEach(function(k){gone[k.id]=1;});katalog=katalog.filter(function(k){return !gone[k.id];});}
+  katSort();persistKatalog();renderLager();renderTable();
+  alert('Lagerlista er oppdatert: '+nye+' nye, '+endret+' endret'+(fjern?', '+mangler.length+' fjernet':'')+'.'+(renamed?'\n'+renamed+' registreringer under Reagenser fikk ny tittel.':''));
+}
+
 function deleteKat(){
   var id=document.getElementById('kat-id').value;
   var item=katalog.find(function(k){return k.id===id;});if(!item)return;
