@@ -121,18 +121,24 @@ input,button,textarea{font-family:inherit;}
       <div id="hdr-enhet" style="font-size:12.5px;color:#5c6b73;"></div>
     </div>
 
+    <!-- Påminnelse om sikkerhetskopi -->
+    <div id="backup-warn" class="noprint" style="display:none;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 26px;background:#fdf7e9;border-bottom:1px solid #f1e3bf;">
+      <span id="backup-warn-text" style="flex:1;min-width:220px;font-size:13px;font-weight:600;color:#8a5a00;"></span>
+      <button class="tbtn" style="color:#8a5a00;border-color:#e8d2a0;background:#fffaf0;" onclick="showTab('admin')">G&#229; til Admin</button>
+    </div>
+
     <!-- Toolbar -->
     <div class="noprint" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 26px;border-bottom:1px solid #e7ecef;">
       <button class="tbtn" style="color:#2f6076;border-color:#b9c7cf;" onclick="addEmptyRow()">+ Legg til tom rad</button>
-      <div style="width:1px;align-self:stretch;background:#e3e9ec;margin:2px 0;"></div>
-      <div id="sb-bar" style="display:none;align-items:center;gap:8px;">
-        <span id="sb-dot" style="width:9px;height:9px;border-radius:50%;background:#cdd6db;display:inline-block;flex:none;"></span>
-        <span id="sb-label" style="font-size:12.5px;font-weight:600;color:#5c6b73;">Kobler til&#8230;</span>
-        <button class="tbtn" onclick="sbLoad(true)" style="font-size:12px;padding:7px 11px;">&#8635; Last inn p&#229; nytt</button>
+      <div id="sig-box" title="Signaturen fylles inn automatisk på nye rader og når du setter en dato" style="display:flex;align-items:center;gap:6px;border:1px solid #c7d0d6;border-radius:8px;padding:4px 6px 4px 10px;background:#fff;">
+        <label for="sig-input" style="font-size:12px;font-weight:700;color:#5c6b73;white-space:nowrap;">Min signatur</label>
+        <input id="sig-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="sign." maxlength="20" oninput="setActiveSig(this.value)" onkeydown="if(event.key==='Enter')this.blur()" style="width:80px;border:none;outline:none;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#1b2227;padding:6px 2px;">
+        <button id="sig-clear" class="btn-del" title="Fjern signaturen" onclick="setActiveSig('');document.getElementById('sig-input').focus()" style="display:none;">&#10005;</button>
       </div>
+      <div style="width:1px;align-self:stretch;background:#e3e9ec;margin:2px 0;"></div>
       <div id="local-bar" style="display:flex;align-items:center;gap:8px;">
-        <span style="width:9px;height:9px;border-radius:50%;background:#cdd6db;display:inline-block;flex:none;"></span>
-        <span style="font-size:12.5px;font-weight:600;color:#5c6b73;">Lagres bare p&#229; denne enheten</span>
+        <span id="backup-dot" style="width:9px;height:9px;border-radius:50%;background:#cdd6db;display:inline-block;flex:none;"></span>
+        <span id="backup-label" style="font-size:12.5px;font-weight:600;color:#5c6b73;">Lagres p&#229; denne enheten</span>
       </div>
       <div style="flex:1;"></div>
       <input id="search-input" type="search" placeholder="S&#248;k navn / lot&#8230;" oninput="onSearch(this.value)" style="border:1px solid #c7d0d6;border-radius:8px;padding:9px 12px;font-size:13px;width:190px;outline:none;background:#fff;color:#1b2227;" onfocus="this.style.borderColor='#2f6076'" onblur="this.style.borderColor='#c7d0d6'">
@@ -180,15 +186,21 @@ input,button,textarea{font-family:inherit;}
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 26px;border-bottom:1px solid #e7ecef;">
         <button class="tbtn" style="color:#2f6076;border-color:#b9c7cf;" onclick="openKatForm()">+ Ny</button>
-        <input id="lager-search" type="search" placeholder="S&#248;k tittel / leverand&#248;r&#8230;" oninput="renderLager()" style="border:1px solid #c7d0d6;border-radius:8px;padding:9px 12px;font-size:13px;width:220px;outline:none;background:#fff;color:#1b2227;">
+        <input id="lager-search" type="search" placeholder="S&#248;k tittel, leverand&#248;r, varenr.&#8230;" oninput="renderLager()" style="border:1px solid #c7d0d6;border-radius:8px;padding:9px 12px;font-size:13px;width:220px;outline:none;background:#fff;color:#1b2227;">
+        <select id="lager-bestiller" onchange="renderLager()" title="Vis bare reagensene til &#233;n bestillingsansvarlig" style="border:1px solid #c7d0d6;border-radius:8px;padding:9px 10px;font-size:13px;background:#fff;color:#1b2227;max-width:220px;"></select>
         <div id="lager-total" style="font-size:12.5px;color:#5c6b73;"></div>
+        <div style="flex:1;"></div>
+        <button class="tbtn" onclick="exportKatalogXlsx()" title="Last ned lagerlista som Excel-fil">Eksporter til Excel</button>
+        <button class="tbtn" onclick="document.getElementById('kat-import').click()" title="Les inn en redigert lagerliste (Excel eller CSV)">Importer fra Excel</button>
+        <input id="kat-import" type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" onchange="onKatImport(event)" style="display:none;">
       </div>
-      <div id="kat-status" style="display:none;padding:10px 26px;font-size:12.5px;background:#fdf7e9;color:#8a5a00;border-bottom:1px solid #f1e3bf;"></div>
       <div id="kat-form" style="display:none;padding:18px 26px;border-bottom:1px solid #e7ecef;background:#f7fafb;">
         <input type="hidden" id="kat-id">
         <div style="display:flex;flex-direction:column;gap:12px;max-width:480px;">
           <div><label class="set-label" for="kat-tittel">Tittel</label><input class="set-input" id="kat-tittel" placeholder="f.eks. anti-CD20" autocomplete="off"></div>
           <div><label class="set-label" for="kat-lev">Leverand&#248;r</label><input class="set-input" id="kat-lev" autocomplete="off"></div>
+          <div><label class="set-label" for="kat-varenr">Varenummer / artikkelnummer</label><input class="set-input" id="kat-varenr" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          <div><label class="set-label" for="kat-bestiller">Bestillingsansvarlig</label><input class="set-input" id="kat-bestiller" list="bestiller-list" autocomplete="off"><datalist id="bestiller-list"></datalist></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button class="tbtn" style="color:#fff;background:#2f6076;border-color:#2f6076;" onclick="saveKat()">Lagre</button>
             <button class="tbtn" onclick="closeKatForm()">Avbryt</button>
@@ -220,18 +232,30 @@ input,button,textarea{font-family:inherit;}
     <div style="max-width:640px;margin:0 auto;background:#fff;border:1px solid #dbe1e6;border-radius:10px;box-shadow:0 1px 3px rgba(20,40,60,.07);overflow:hidden;">
       <div style="padding:22px 26px;border-bottom:2px solid #2f6076;background:#f7fafb;">
         <h1 style="margin:0 0 4px;font-size:24px;font-weight:700;letter-spacing:-.01em;color:#16242c;">Admin</h1>
-        <div style="font-size:12.5px;color:#5c6b73;">Eksport og opprydding for bestillingsansvarlig.</div>
+        <div style="font-size:12.5px;color:#5c6b73;">Sikkerhetskopi, eksport og opprydding for bestillingsansvarlig.</div>
       </div>
       <div style="padding:22px 26px;display:flex;flex-direction:column;gap:10px;">
-        <div style="font-size:16px;font-weight:700;color:#16242c;">1. Eksporter data</div>
-        <div class="set-hint" style="margin:0;">&Eacute;n CSV-fil med alle registreringer fra Reagenser og lagerlista med beholdning fra Lager. Kan &aring;pnes i Excel.</div>
+        <div style="font-size:16px;font-weight:700;color:#16242c;">1. Sikkerhetskopi</div>
+        <div class="set-hint" style="margin:0;">Alle data finnes bare p&#229; dette brettet. Ta sikkerhetskopi minst hver m&#229;ned, og lagre fila etter laboratoriets rutiner. Kopien inneholder registreringer, lagerliste, oppsett og PIN-kode, og kan leses inn igjen her eller p&#229; et nytt brett.</div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px;">
+          <button class="tbtn" style="color:#fff;background:#2f6076;border-color:#2f6076;" onclick="downloadBackup()">Ta sikkerhetskopi</button>
+          <span id="admin-lastbackup" style="font-size:12.5px;color:#5c6b73;"></span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button class="tbtn" onclick="document.getElementById('restore-input').click()">Gjenopprett fra sikkerhetskopi</button>
+          <input id="restore-input" type="file" accept=".json,application/json" onchange="onRestoreFile(event)" style="display:none;">
+        </div>
+      </div>
+      <div style="padding:20px 26px 24px;border-top:1px solid #e7ecef;display:flex;flex-direction:column;gap:10px;">
+        <div style="font-size:16px;font-weight:700;color:#16242c;">2. Eksporter til Excel</div>
+        <div class="set-hint" style="margin:0;">&Eacute;n CSV-fil med alle registreringer fra Reagenser og lagerlista med beholdning fra Lager. Til dokumentasjon og Excel. Kan ikke leses inn i appen igjen.</div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px;">
           <button class="tbtn" style="color:#2f6076;border-color:#b9c7cf;" onclick="exportCsv()">Eksporter CSV</button>
           <span id="admin-lastexport" style="font-size:12.5px;color:#5c6b73;"></span>
         </div>
       </div>
       <div style="padding:20px 26px 24px;border-top:1px solid #e7ecef;display:flex;flex-direction:column;gap:10px;">
-        <div style="font-size:16px;font-weight:700;color:#16242c;">2. Slett brukte reagenser</div>
+        <div style="font-size:16px;font-weight:700;color:#16242c;">3. Slett brukte reagenser</div>
         <div class="set-hint" style="margin:0;">Sletter alle rader og glass som har dato i &laquo;Tatt i bruk&raquo;. En hovedrad som er tatt i bruk, beholdes s&aring; lenge den har glass som ikke er tatt i bruk. Kan ikke angres.</div>
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px;">
           <button class="tbtn" style="color:#c0392b;border-color:#e6c3bf;" onclick="deleteUsed()">Slett brukte reagenser</button>
@@ -298,18 +322,6 @@ input,button,textarea{font-family:inherit;}
         </div>
         <div class="set-hint">Endringer lagres automatisk p&#229; denne enheten.</div>
       </div>
-      <div style="padding:20px 26px 24px;border-top:1px solid #e7ecef;display:flex;flex-direction:column;gap:16px;">
-        <div>
-          <div style="font-size:16px;font-weight:700;color:#16242c;margin-bottom:3px;">Database (Supabase)</div>
-          <div class="set-hint" style="margin-top:0;">Finnes i Supabase under Project Settings &rarr; API. St&#229;r feltene tomme, lagres alt bare p&#229; denne enheten.</div>
-        </div>
-        <div><label class="set-label" for="set-sburl">Project URL</label><input class="set-input" id="set-sburl" placeholder="https://xxxx.supabase.co" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-        <div><label class="set-label" for="set-sbkey">Anon public key</label><input class="set-input" id="set-sbkey" placeholder="eyJhbGciOi&#8230;" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-          <button class="tbtn" style="color:#2f6076;border-color:#b9c7cf;" onclick="saveSbSettings()">Lagre og koble til</button>
-          <span id="set-sbstatus" style="font-size:12.5px;font-weight:600;color:#5c6b73;"></span>
-        </div>
-      </div>
     </div>
   </div>
 </div>
@@ -367,9 +379,7 @@ var DEFAULT_SETTINGS = {
   seksjon:      '',
   enhet:        'Histologisk lab',
   extraOn:      true,
-  extraTitle:   'Ventana nr.',
-  sbUrl:        '',
-  sbKey:        ''
+  extraTitle:   'Ventana nr.'
 };
 var settings = loadSettings();
 
@@ -395,8 +405,6 @@ function onExtraToggle(el){settings.extraOn=el.checked;saveSettings();applyIdent
 function fillSettingsForm(){
   document.querySelectorAll('#page-oppsett .set-input[data-key]').forEach(function(el){el.value=settings[el.dataset.key]||'';});
   document.getElementById('set-extraon').checked=!!settings.extraOn;
-  document.getElementById('set-sburl').value=settings.sbUrl||'';
-  document.getElementById('set-sbkey').value=settings.sbKey||'';
 }
 var savedTimer=null;
 function flashSaved(){
@@ -408,19 +416,7 @@ document.querySelectorAll('#page-oppsett .set-input[data-key]').forEach(function
 });
 function resetSettings(){
   if(!confirm('Tilbakestille oppsettet til standardverdiene?'))return;
-  var sb={sbUrl:settings.sbUrl,sbKey:settings.sbKey};
-  settings=Object.assign({},DEFAULT_SETTINGS,sb);saveSettings();fillSettingsForm();applyIdentity();renderTable();flashSaved();
-}
-async function saveSbSettings(){
-  settings.sbUrl=document.getElementById('set-sburl').value.trim();
-  settings.sbKey=document.getElementById('set-sbkey').value.trim();
-  saveSettings();updateSbBar();
-  var st=document.getElementById('set-sbstatus');
-  if(!sbActive()){st.style.color='#5c6b73';st.textContent='Ikke koblet til \u2013 lagres bare p\u00e5 denne enheten.';return;}
-  st.style.color='#5c6b73';st.textContent='Kobler til\u2026';
-  var ok=await sbLoad(false);
-  st.style.color=ok?'#2a7a52':'#c0392b';
-  st.textContent=ok?'Tilkoblet ('+rows.length+' rader)':'Kunne ikke koble til. Sjekk URL og n\u00f8kkel.';
+  settings=Object.assign({},DEFAULT_SETTINGS);saveSettings();fillSettingsForm();applyIdentity();renderTable();flashSaved();
 }
 
 // ── Faner ───────────────────────────────────────────────────────────────────
@@ -610,6 +606,7 @@ function subRowHtml(row,ci) {
     +'</tr>';
 }
 function renderStats() {
+  renderBackupStatus();
   var exp=0,soon=0;
   rows.forEach(function(r){var l=expSt(r.exp).label;if(l==='Utløpt')exp++;else if(l==='Utløper snart')soon++;});
   document.getElementById('stats').innerHTML='<span><strong style="color:#1b2227;">'+rows.length+'</strong> rader</span>'
@@ -622,9 +619,14 @@ document.getElementById('tbody').addEventListener('input',function(e){
   if(!tr)return;
   var row=rows.find(function(r){return r.id===tr.dataset.id;});
   if(!row||!e.target.dataset.f)return;
-  row[e.target.dataset.f]=e.target.value;
+  var f=e.target.dataset.f;
+  row[f]=e.target.value;
+  var sf=SIGN_FOR[f];
+  if(sf&&activeSig&&row[f]&&!row[sf]){
+    row[sf]=activeSig;
+    var si=tr.querySelector('input[data-f="'+sf+'"]');if(si)si.value=activeSig;
+  }
   persist();
-  debounceSbUpsert(row);
   if(e.target.dataset.f==='exp'){
     var i=rows.indexOf(row),st=expSt(row.exp);
     tr.style.background=rowBg(row,i);
@@ -648,7 +650,7 @@ document.getElementById('tbody').addEventListener('click',function(e){
     addSubRow(e.target.dataset.addchild,cnt?cnt.value:1);
   } else if(e.target.dataset.s){
     row.storage=e.target.dataset.s;
-    persist();debounceSbUpsert(row);
+    persist();
     tr.querySelectorAll('[data-s]').forEach(function(b){b.className='seg-btn '+(b.dataset.s===row.storage?'on':'off');});
     var pt=tr.querySelector('.printonly');
     if(pt)pt.textContent=row.storage==='kjol'?'Kj\xf8leskap':'Romtemperatur';
@@ -657,13 +659,32 @@ document.getElementById('tbody').addEventListener('click',function(e){
     if(children.length){if(!confirm('Slett denne raden og '+children.length+' underrad'+(children.length>1?'er':'')+'?'))return;}
     else if(['navn','ventana','lot','exp','mDato','mSign','kDato','kSign','tDato','tSign','komm'].some(function(f){return row[f];})&&!confirm('Slette '+(row.parentId?'denne underraden':'raden'+(row.navn?' \u00ab'+row.navn+'\u00bb':''))+'?'))return;
     var toDelete=[row.id].concat(children.map(function(c){return c.id;}));
-    toDelete.forEach(function(did){sbDelete(did);});
     rows=rows.filter(function(r){return toDelete.indexOf(r.id)<0;});
     persist();renderTable();
   }
 });
 
-function addEmptyRow(){addRow({},false);}
+// ── Min signatur ────────────────────────────────────────────────────────────
+// Signaturen øverst fylles inn på nye rader (mottatt dato + sign.) og i sign.-feltet
+// når en dato settes og feltet er tomt. Den overskriver aldri en signatur som står der.
+// Lagres bare til appen lukkes, og fjernes etter 15 minutter uten aktivitet.
+var SIG_KEY='labreagenser_active_sig';
+var SIGN_FOR={mDato:'mSign',kDato:'kSign',tDato:'tSign'};
+var activeSig=(function(){try{return sessionStorage.getItem(SIG_KEY)||'';}catch(e){return'';}})();
+function setActiveSig(v){
+  activeSig=String(v||'').trim();
+  try{if(activeSig)sessionStorage.setItem(SIG_KEY,activeSig);else sessionStorage.removeItem(SIG_KEY);}catch(e){}
+  renderSig();
+}
+function renderSig(){
+  var inp=document.getElementById('sig-input'),box=document.getElementById('sig-box');
+  if(document.activeElement!==inp)inp.value=activeSig;
+  box.style.borderColor=activeSig?'#2f6076':'#c7d0d6';
+  box.style.background=activeSig?'#e3eef3':'#fff';
+  box.style.boxShadow=activeSig?'0 0 0 1px #2f6076':'none';
+  document.getElementById('sig-clear').style.display=activeSig?'':'none';
+}
+function addEmptyRow(){addRow(activeSig?{mDato:today(),mSign:activeSig}:{},false);}
 var MAX_ADD=100,CONFIRM_ADD=20;
 function addSubRow(parentId,count){
   var n=Math.floor(Number(count))||1;
@@ -674,7 +695,8 @@ function addSubRow(parentId,count){
   // Kontrollert og tatt i bruk fylles ut per glass.
   var parent=rows.find(function(r){return r.id===parentId;})||{};
   collapsed.delete(parentId);
-  addRows({parentId:parentId,lot:parent.lot||'',exp:parent.exp||'',mDato:parent.mDato||'',mSign:parent.mSign||''},n,true);
+  var mSign=parent.mSign||activeSig,mDato=parent.mDato||(mSign?today():'');
+  addRows({parentId:parentId,lot:parent.lot||'',exp:parent.exp||'',mDato:mDato,mSign:mSign},n,true);
 }
 function addRow(extra,highlight){addRows(extra,1,highlight);}
 function addRows(extra,count,highlight){
@@ -683,7 +705,7 @@ function addRows(extra,count,highlight){
     var row=emptyRow(Object.assign({_new:!!highlight},extra||{}));
     rows.push(row);added.push(row);
   }
-  persist();sbUpsert(added);
+  persist();
   renderTable();
   var first=added[0]&&document.querySelector('tr[data-id="'+added[0].id+'"]');
   if(first)first.scrollIntoView({block:'nearest'});
@@ -719,14 +741,14 @@ function exportCsv(){
     lines.push(line([top.navn,parent?'Glass':'Hovedrad',k?k.leverandor:'',top.storage==='kjol'?'Kjøleskap':'Romtemperatur'].concat(ex?[top.ventana]:[]).concat([r.lot,r.exp,expSt(r.exp).label,r.mDato,r.mSign,r.kDato,r.kSign,r.tDato,r.tSign,r.komm])));
   });
   lines.push('','"LAGER"');
-  lines.push(line(['Tittel','Leverandør','På lager','Utløpt','Utløper snart','Gyldig','Ingen utløpsdato','Første utløp','I lagerlista']));
+  lines.push(line(['Tittel','Leverandør','Varenummer','Bestillingsansvarlig','På lager','Utløpt','Utløper snart','Gyldig','Ingen utløpsdato','Første utløp','I lagerlista']));
   var stock=stockByTitle();
   katalog.forEach(function(k){
     var m=stock[norm(k.tittel)]||{total:0,red:0,yellow:0,green:0,none:0,first:''};
-    lines.push(line([k.tittel,k.leverandor,m.total,m.red,m.yellow,m.green,m.none,m.first,'Ja']));
+    lines.push(line([k.tittel,k.leverandor,k.varenr,k.bestiller,m.total,m.red,m.yellow,m.green,m.none,m.first,'Ja']));
   });
   Object.keys(stock).filter(function(t){return !findKat(t);}).forEach(function(t){
-    var m=stock[t];lines.push(line([m.title,'',m.total,m.red,m.yellow,m.green,m.none,m.first,'Nei']));
+    var m=stock[t];lines.push(line([m.title,'','','',m.total,m.red,m.yellow,m.green,m.none,m.first,'Nei']));
   });
   var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lab-reagenser-'+today()+'.csv';a.click();
@@ -746,30 +768,70 @@ function usedRows(){
 }
 function renderAdmin(){
   renderPin();renderLogin();
-  var le=lastExport();
-  document.getElementById('admin-lastexport').textContent=le?'Sist eksportert '+fmtDateTime(le)+' på denne enheten':'Ikke eksportert på denne enheten ennå';
+  var le=lastExport(),lb=lastBackup();
+  document.getElementById('admin-lastexport').textContent=le?'Sist eksportert '+fmtDateTime(le):'Ikke eksportert ennå';
+  document.getElementById('admin-lastbackup').textContent=lb?'Siste sikkerhetskopi '+fmtDateTime(lb):'Ingen sikkerhetskopi tatt ennå';
   var n=usedRows().length;
   document.getElementById('admin-usedcount').textContent=n?n+' brukte registreringer':'Ingen brukte registreringer';
 }
-async function deleteUsed(){
+function deleteUsed(){
   var used=usedRows();
   if(!used.length){alert('Det finnes ingen brukte reagenser å slette.');return;}
-  var le=lastExport();
-  if(!confirm('Har du husket å eksportere data?\n\n'+(le?'Sist eksportert: '+fmtDateTime(le)+' (denne enheten).':'Data er ikke eksportert fra denne enheten.')+'\n\nDette sletter '+used.length+' brukte registreringer for godt, også fra databasen. Det kan ikke angres.\n\nTrykk OK for å slette.'))return;
+  var le=lastExport(),lb=lastBackup();
+  if(!confirm('Har du husket å ta sikkerhetskopi og eksportere data?\n\n'
+    +(lb?'Siste sikkerhetskopi: '+fmtDateTime(lb)+'.':'Det er ikke tatt sikkerhetskopi.')+'\n'
+    +(le?'Sist eksportert: '+fmtDateTime(le)+'.':'Data er ikke eksportert.')
+    +'\n\nDette sletter '+used.length+' brukte registreringer for godt. Det kan ikke angres.\n\nTrykk OK for å slette.'))return;
   var ids=used.map(function(r){return r.id;});
   rows=rows.filter(function(r){return ids.indexOf(r.id)<0;});
   persist();renderTable();renderLager();renderAdmin();
-  await sbDeleteMany(ids);
 }
-async function sbDeleteMany(ids){
-  if(!sbActive()||!ids.length)return;
-  var t=Date.now();
-  setSbStatus('syncing','Sletter\u2026');
-  try{
-    await rawDeleteRows(ids);
-    clearPending('del',ids,t);clearPending('up',ids,t);
-    afterSync();
-  }catch(e){console.error('sbDeleteMany feil:',e);markPending('del',ids);syncFailed(e);}
+
+// ── Sikkerhetskopi ──────────────────────────────────────────────────────────
+// Alle data finnes bare i nettleseren på brettet. Sikkerhetskopien er en JSON-fil
+// som kan leses inn igjen (her eller på et nytt brett). Appen minner om å ta
+// kopi når det er gått mer enn BACKUP_DAYS dager.
+var BACKUP_KEY='labreagenser_last_backup',BACKUP_DAYS=30;
+function lastBackup(){try{return localStorage.getItem(BACKUP_KEY)||'';}catch(e){return'';}}
+function daysSince(iso){return Math.floor((Date.now()-new Date(iso).getTime())/86400000);}
+function downloadBackup(){
+  var data={app:'lab-reagenser',type:'sikkerhetskopi',version:1,savedAt:new Date().toISOString(),
+    rows:rows.map(function(r){var c=Object.assign({},r);delete c._new;return c;}),
+    katalog:katalog,settings:settings,pin:pinHash()};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lab-reagenser-sikkerhetskopi-'+today()+'.json';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+  try{localStorage.setItem(BACKUP_KEY,data.savedAt);}catch(e){}
+  renderAdmin();renderBackupStatus();
+}
+function onRestoreFile(e){
+  var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  var fr=new FileReader();fr.onload=function(){restoreBackup(fr.result);};fr.readAsText(f);
+}
+function restoreBackup(txt){
+  var d;try{d=JSON.parse(txt);}catch(e){alert('Fila kan ikke leses. Velg en sikkerhetskopi fra Lab reagenser (.json).');return;}
+  if(!d||d.app!=='lab-reagenser'||!Array.isArray(d.rows)){alert('Fila er ikke en sikkerhetskopi fra Lab reagenser.');return;}
+  var kat=Array.isArray(d.katalog)?d.katalog:[];
+  if(!confirm('Gjenopprette sikkerhetskopien fra '+fmtDateTime(d.savedAt)+'?\n\n'
+    +'Den inneholder '+d.rows.length+' registreringer og '+kat.length+' reagenser i lagerlista.\n\n'
+    +'Alle data på dette brettet erstattes med innholdet i kopien. Det kan ikke angres.'))return;
+  rows=d.rows.map(function(x){var o=Object.assign({},x);delete o._new;return emptyRow(o);});
+  katalog=kat.map(katItem);katSort();
+  if(d.settings&&typeof d.settings==='object')settings=Object.assign({},DEFAULT_SETTINGS,d.settings);
+  // Glemt PIN-kode: svar Avbryt her, så beholdes brettets nåværende kode (eller ingen), og en ny kan settes
+  if(typeof d.pin==='string'&&d.pin&&confirm('Sikkerhetskopien har en PIN-kode for Admin og Oppsett. Vil du ta den med?\n\nTrykk Avbryt hvis PIN-koden er glemt. Da kan du sette en ny under Admin etterpå.'))lsSet(PIN_KEY,d.pin);
+  persist();persistKatalog();saveSettings();
+  collapsed.clear();autoCollapse();fillSettingsForm();applyIdentity();renderTable();renderLager();renderAdmin();renderBackupStatus();
+  alert('Sikkerhetskopien er gjenopprettet.');
+}
+function renderBackupStatus(){
+  var lb=lastBackup(),days=lb?daysSince(lb):null,due=rows.length>0&&(days===null||days>BACKUP_DAYS);
+  document.getElementById('backup-label').textContent='Lagres på denne enheten · '+(lb?'siste sikkerhetskopi '+fmtDate(lb.slice(0,10)):'ingen sikkerhetskopi ennå');
+  document.getElementById('backup-dot').style.background=due?'#cd8a00':'#3a8a5f';
+  document.getElementById('backup-warn').style.display=due?'flex':'none';
+  document.getElementById('backup-warn-text').textContent=lb
+    ?'Det er '+days+' dager siden siste sikkerhetskopi. Ta en ny under Admin, så data ikke går tapt hvis noe skjer med brettet.'
+    :'Det er ikke tatt sikkerhetskopi av dataene på dette brettet. Ta en under Admin, så data ikke går tapt hvis noe skjer med brettet.';
 }
 
 function onSearch(v){searchQuery=v.trim();renderTable();}
@@ -779,173 +841,9 @@ function autoCollapse(){
   });
 }
 
-// URL og anon key legges inn under Oppsett (lagres i settings)
-// Lim inn dine verdier fra supabase.com → Project Settings → API
-// ────────────────────────────────────────────────────────────────────────────
-
-var sbSyncTimer={};
-
-// ── Ventende endringer ──────────────────────────────────────────────────────
-// Endringer som ikke kom fram til databasen (f.eks. uten nett), huskes her og
-// sendes senere. Så lenge noe venter, hentes ikke data fra databasen, slik at
-// lokale endringer ikke blir overskrevet.
-var PENDING_KEY='labreagenser_pending_v1';
-var pending=(function(){
-  var p={up:{},del:{},kup:{},kdel:{}};
-  try{var raw=localStorage.getItem(PENDING_KEY);if(raw){var o=JSON.parse(raw);['up','del','kup','kdel'].forEach(function(k){if(o&&o[k])p[k]=o[k];});}}catch(e){}
-  return p;
-})();
-function savePending(){try{localStorage.setItem(PENDING_KEY,JSON.stringify(pending));}catch(e){}}
-function pendingCount(){return Object.keys(pending.up).length+Object.keys(pending.del).length+Object.keys(pending.kup).length+Object.keys(pending.kdel).length;}
-function markPending(kind,ids){
-  var t=Date.now();
-  ids.forEach(function(id){
-    pending[kind][id]=t;
-    if(kind==='del')delete pending.up[id];
-    if(kind==='kdel')delete pending.kup[id];
-  });
-  savePending();
-}
-// Fjerner bare det som ble markert før sendingen startet (t), så en ny
-// endring som feilet underveis ikke blir glemt.
-function clearPending(kind,ids,t){
-  ids.forEach(function(id){if(pending[kind][id]&&pending[kind][id]<=t)delete pending[kind][id];});
-  savePending();
-}
-// Statuslinja viser registreringer; feil i lagerlista vises på Lager-fanen
-function showPendingStatus(){
-  var n=Object.keys(pending.up).length+Object.keys(pending.del).length;
-  if(n)setSbStatus('syncing',n+(n>1?' endringer venter':' endring venter')+' p\u00e5 nett');
-  else setSbStatus('ok','Synkronisert');
-}
-function syncFailed(e){
-  if(e&&e.http)setSbStatus('error','Lagringsfeil ('+e.message+') \u2013 pr\u00f8ver igjen');
-  else showPendingStatus();
-}
-function afterSync(){
-  if(pendingCount())flushPending();else setSbStatus('ok','Synkronisert');
-}
-async function sbFetchOk(url,opts){
-  var r=await fetch(url,opts);
-  if(!r.ok){
-    var et=await r.text().catch(function(){return'';});
-    var err=new Error('HTTP '+r.status+(et?' \u2013 '+et.slice(0,120):''));err.http=true;throw err;
-  }
-  return r;
-}
-function dbRow(row,now){return{id:row.id,parent_id:row.parentId||null,navn:row.navn,storage:row.storage,ventana:row.ventana,lot:row.lot,exp:row.exp,mDato:row.mDato,mSign:row.mSign,kDato:row.kDato,kSign:row.kSign,tDato:row.tDato,tSign:row.tSign,komm:row.komm,updated_at:now};}
-async function rawUpsertRows(list){
-  var c=sbCreds(),now=new Date().toISOString();
-  for(var i=0;i<list.length;i+=200){
-    await sbFetchOk(c.url+'/rest/v1/reagenser',{method:'POST',headers:Object.assign({},sbHdr(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(list.slice(i,i+200).map(function(r){return dbRow(r,now);}))});
-  }
-}
-function inList(ids){return encodeURIComponent(ids.map(function(id){return'"'+String(id).replace(/"/g,'')+'"';}).join(','));}
-async function rawDeleteRows(ids){
-  var c=sbCreds();
-  for(var i=0;i<ids.length;i+=100){
-    await sbFetchOk(c.url+'/rest/v1/reagenser?id=in.('+inList(ids.slice(i,i+100))+')',{method:'DELETE',headers:sbHdr()});
-  }
-}
-// Sender alt som venter. Returnerer true når registreringene er i databasen.
-var flushing=null;
-function flushPending(){
-  if(flushing)return flushing;
-  flushing=(async function(){
-    try{
-      if(!sbActive())return true;
-      var ok=true,t=Date.now();
-      var upIds=Object.keys(pending.up);
-      if(upIds.length){
-        try{
-          var list=rows.filter(function(r){return pending.up[r.id];});
-          if(list.length)await rawUpsertRows(list);
-          clearPending('up',upIds,t);
-        }catch(e){ok=false;syncFailed(e);}
-      }
-      var delIds=Object.keys(pending.del);
-      if(ok&&delIds.length){
-        try{await rawDeleteRows(delIds);clearPending('del',delIds,t);}
-        catch(e){ok=false;syncFailed(e);}
-      }
-      await flushKatalog(t);
-      if(ok){if(pendingCount())showPendingStatus();else setSbStatus('ok','Synkronisert');}
-      return ok;
-    }finally{flushing=null;}
-  })();
-  return flushing;
-}
-window.addEventListener('online',function(){if(sbActive()&&pendingCount())sbLoad(false);});
-setInterval(function(){if(sbActive()&&pendingCount())flushPending();},30000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden&&sbActive()&&pendingCount())flushPending();});
-function sbCreds(){return{url:String(settings.sbUrl||'').trim().replace(/\/$/,''),key:String(settings.sbKey||'').trim()};}
-function sbActive(){var c=sbCreds();return !!(c.url&&c.key);}
-function sbHdr(){var c=sbCreds();return{'apikey':c.key,'Authorization':'Bearer '+c.key,'Content-Type':'application/json','Prefer':'return=representation'};}
-
-function setSbStatus(state,msg){
-  var dot=document.getElementById('sb-dot'),lbl=document.getElementById('sb-label');
-  if(!dot)return;
-  var colors={ok:'#3a8a5f',error:'#c0392b',syncing:'#cd8a00',idle:'#cdd6db'};
-  dot.style.background=colors[state]||colors.idle;
-  lbl.textContent=msg||'';
-  lbl.style.color=state==='error'?'#c0392b':state==='ok'?'#2a7a52':'#5c6b73';
-}
-
-async function sbLoad(showAlert){
-  if(!sbActive())return;
-  if(pendingCount()){
-    setSbStatus('syncing','Sender ventende endringer\u2026');
-    var sent=await flushPending();
-    if(!sent||Object.keys(pending.up).length||Object.keys(pending.del).length){
-      showPendingStatus();
-      if(showAlert)alert('Ingen kontakt med databasen. Endringene dine er lagret p\u00e5 enheten og sendes n\u00e5r nettet er tilbake.');
-      return false;
-    }
-  }
-  setSbStatus('syncing','Laster inn\u2026');
-  var c=sbCreds();
-  try{
-    var r=await fetch(c.url+'/rest/v1/reagenser?select=*&order=updated_at.asc',{headers:sbHdr()});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    var data=await r.json();
-    rows=data.map(function(x){return emptyRow({id:x.id,parentId:x.parent_id||null,navn:x.navn||'',storage:x.storage==='rom'?'rom':'kjol',ventana:x.ventana||'',lot:x.lot||'',exp:x.exp||'',mDato:x.mDato||'',mSign:x.mSign||'',kDato:x.kDato||'',kSign:x.kSign||'',tDato:x.tDato||'',tSign:x.tSign||'',komm:x.komm||''});});
-    persist();autoCollapse();renderTable();
-    await sbLoadKatalog();
-    await sbLoadPin();
-    if(pendingCount()){showPendingStatus();return true;}
-    setSbStatus('ok','Synkronisert');
-    if(showAlert)setSbStatus('ok','Oppdatert ('+rows.length+' rader)');
-    return true;
-  }catch(e){
-    setSbStatus('error','Tilkoblingsfeil');
-    if(showAlert)alert('Kunne ikke laste fra Supabase: '+(e.message||e));
-    return false;
-  }
-}
-
-// Tar én rad eller en liste med rader (lagres i én forespørsel)
-async function sbUpsert(rowOrRows){
-  if(!sbActive())return;
-  var list=Array.isArray(rowOrRows)?rowOrRows:[rowOrRows],ids=list.map(function(r){return r.id;}),t=Date.now();
-  setSbStatus('syncing','Lagrer\u2026');
-  try{
-    await rawUpsertRows(list);
-    clearPending('up',ids,t);
-    afterSync();
-  }catch(e){console.error('sbUpsert feil:',e);markPending('up',ids);syncFailed(e);}
-}
-
-async function sbDelete(id){return sbDeleteMany([id]);}
-
-function debounceSbUpsert(row){
-  clearTimeout(sbSyncTimer[row.id]);
-  sbSyncTimer[row.id]=setTimeout(function(){sbUpsert(row);},800);
-}
-
 // ── PIN-kode for Admin og Oppsett ───────────────────────────────────────────
-// Koden lagres som saltet SHA-256 i Supabase-tabellen app_innstillinger (gjelder alle enheter),
-// med kopi lokalt. Uten Supabase gjelder den bare denne enheten.
-var PIN_KEY='labreagenser_pin',PIN_PENDING_KEY='labreagenser_pin_pending',SET_TABLE='app_innstillinger';
+// Koden lagres som saltet SHA-256 på brettet og følger med i sikkerhetskopien.
+var PIN_KEY='labreagenser_pin';
 var LOCK_AFTER_MS=15*60*1000;
 var unlocked=false,lastActivity=Date.now(),failCount=0,failUntil=0;
 function lsGet(k){try{return localStorage.getItem(k)||'';}catch(e){return'';}}
@@ -963,26 +861,6 @@ async function makePinHash(pin){
 async function checkPin(pin){
   var st=pinHash().split(':');if(st.length!==2)return false;
   return await sha256(st[0]+':'+pin)===st[1];
-}
-async function sbSetFetch(path,opts){
-  var c=sbCreds();
-  var r=await fetch(c.url+'/rest/v1/'+SET_TABLE+path,Object.assign({headers:sbHdr()},opts||{}));
-  if(!r.ok){var et=await r.text().catch(function(){return'';});var e=new Error('HTTP '+r.status);e.missing=r.status===404||/PGRST205|42P01/.test(et);throw e;}
-  return r;
-}
-async function sbUpsertPin(hash){
-  await sbSetFetch('',{method:'POST',headers:Object.assign({},sbHdr(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify([{nokkel:'admin_pin',verdi:hash,updated_at:new Date().toISOString()}])});
-}
-// Databasen bestemmer. Slettes raden der, er koden nullstilt på alle enheter.
-async function sbLoadPin(){
-  if(!sbActive())return;
-  try{
-    var data=await (await sbSetFetch('?nokkel=eq.admin_pin&select=verdi')).json();
-    if(data.length){lsSet(PIN_KEY,data[0].verdi);lsSet(PIN_PENDING_KEY,'');}
-    else if(lsGet(PIN_PENDING_KEY)&&pinHash()){await sbUpsertPin(pinHash());lsSet(PIN_PENDING_KEY,'');}
-    else lsSet(PIN_KEY,'');
-  }catch(e){/* tabellen mangler eller nett nede: behold lokal kode */}
-  if((currentTab==='admin'||currentTab==='oppsett'))showTab(currentTab);
 }
 async function tryUnlock(){
   var inp=document.getElementById('lock-pin'),msg=document.getElementById('lock-msg');
@@ -1016,12 +894,14 @@ async function savePin(){
   var hash=await makePinHash(n);
   lsSet(PIN_KEY,hash);unlocked=true;lastActivity=Date.now();
   renderPin();
-  if(!sbActive()){say('Lagret. Gjelder bare denne enheten (ikke koblet til database).',true);return;}
-  try{await sbUpsertPin(hash);lsSet(PIN_PENDING_KEY,'');say('Lagret for alle enheter.',true);}
-  catch(e){lsSet(PIN_PENDING_KEY,'1');say(e.missing?'Lagret på denne enheten. Tabellen «'+SET_TABLE+'» mangler i Supabase (se supabase.sql).':'Lagret på denne enheten, men ikke i databasen ('+e.message+').',true);}
+  say('PIN-koden er lagret.',true);
 }
 ['pointerdown','keydown'].forEach(function(ev){document.addEventListener(ev,function(){lastActivity=Date.now();},true);});
-function checkIdle(){if(unlocked&&Date.now()-lastActivity>LOCK_AFTER_MS)lockNow();}
+function checkIdle(){
+  if(Date.now()-lastActivity<=LOCK_AFTER_MS)return;
+  if(unlocked)lockNow();
+  if(activeSig)setActiveSig('');
+}
 setInterval(checkIdle,30000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)checkIdle();});
 
@@ -1064,7 +944,7 @@ async function tryLogin(){
     else msg.textContent=forgotMode?'Feil PIN-kode.':'Feil brukernavn eller passord.';
   }
 }
-function logout(){setLoggedIn(false);unlocked=false;showTab('reagenser');showLoginIfNeeded();}
+function logout(){setLoggedIn(false);unlocked=false;setActiveSig('');showTab('reagenser');showLoginIfNeeded();}
 function renderLogin(){
   var c=loginCfg();
   document.getElementById('login-logout').style.display=c?'':'none';
@@ -1093,63 +973,24 @@ function removeLogin(){
 
 // ── Lager / reagenskatalog ──────────────────────────────────────────────────
 var KKEY = 'labreagenser_katalog_v1';
-var KAT_TABLE = 'reagens_katalog';
 var katalog = [];
 try{var kraw=localStorage.getItem(KKEY);katalog=kraw?JSON.parse(kraw).map(katItem):[];}catch(e){katalog=[];}
 
-function katItem(x){return{id:x.id||genId(),tittel:String(x.tittel||''),leverandor:String(x.leverandor||'')};}
+function katItem(x){return{id:x.id||genId(),tittel:String(x.tittel||''),leverandor:String(x.leverandor||''),varenr:String(x.varenr||''),bestiller:String(x.bestiller||'')};}
+function bestillere(){var m={};katalog.forEach(function(k){var b=k.bestiller.trim();if(b)m[norm(b)]=m[norm(b)]||b;});return Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return a.localeCompare(b,'nb');});}
+// Når en tittel endres, får registreringene under Reagenser den nye tittelen
+function renameRegistrations(oldT,newT){
+  if(oldT===newT)return 0;
+  var hits=rows.filter(function(r){return !r.parentId&&norm(r.navn)===norm(oldT);});
+  hits.forEach(function(r){r.navn=newT;});
+  if(hits.length)persist();
+  return hits.length;
+}
 function norm(v){return String(v||'').trim().toLowerCase();}
 function persistKatalog(){try{localStorage.setItem(KKEY,JSON.stringify(katalog));}catch(e){}}
 function findKat(title){var n=norm(title);return katalog.find(function(k){return norm(k.tittel)===n;});}
 function navnWarn(v){return katalog.length>0&&norm(v)!==''&&!findKat(v);}
 function katSort(){katalog.sort(function(a,b){return a.tittel.localeCompare(b.tittel,'nb');});}
-function setKatStatus(msg){var el=document.getElementById('kat-status');el.textContent=msg||'';el.style.display=msg?'block':'none';}
-
-async function sbKatFetch(path,opts){
-  var c=sbCreds();
-  var r=await fetch(c.url+'/rest/v1/'+KAT_TABLE+path,Object.assign({headers:sbHdr()},opts||{}));
-  if(!r.ok){
-    var et=await r.text().catch(function(){return'';});
-    if(r.status===404||/PGRST205|42P01/.test(et))throw new Error('Tabellen \u00ab'+KAT_TABLE+'\u00bb finnes ikke i Supabase enn\u00e5. Lagerlista lagres bare p\u00e5 denne enheten til den er opprettet (se supabase.sql).');
-    throw new Error('Lagerlista kunne ikke synkroniseres (HTTP '+r.status+').');
-  }
-  return r;
-}
-async function sbLoadKatalog(){
-  if(!sbActive())return;
-  // Lagerlista overskrives ikke mens lokale endringer i den venter
-  if(Object.keys(pending.kup).length||Object.keys(pending.kdel).length)return;
-  try{
-    var data=await (await sbKatFetch('?select=*&order=tittel.asc')).json();
-    if(!data.length&&katalog.length){markPending('kup',katalog.map(function(k){return k.id;}));flushPending();setKatStatus('');return;}
-    katalog=data.map(katItem);katSort();persistKatalog();setKatStatus('');
-    renderTable();renderLager();
-  }catch(e){setKatStatus(e.message);}
-}
-async function rawUpsertKat(items){
-  var now=new Date().toISOString();
-  await sbKatFetch('',{method:'POST',headers:Object.assign({},sbHdr(),{'Prefer':'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify(items.map(function(k){return{id:k.id,tittel:k.tittel,leverandor:k.leverandor,updated_at:now};}))});
-}
-async function sbUpsertKat(item){
-  if(!sbActive())return;
-  var t=Date.now();
-  try{await rawUpsertKat([item]);clearPending('kup',[item.id],t);setKatStatus('');afterSync();}
-  catch(e){markPending('kup',[item.id]);setKatStatus(e.message);showPendingStatus();}
-}
-async function sbDeleteKat(id){
-  if(!sbActive())return;
-  var t=Date.now();
-  try{await sbKatFetch('?id=in.('+inList([id])+')',{method:'DELETE'});clearPending('kdel',[id],t);clearPending('kup',[id],t);setKatStatus('');afterSync();}
-  catch(e){markPending('kdel',[id]);setKatStatus(e.message);showPendingStatus();}
-}
-async function flushKatalog(t){
-  var up=Object.keys(pending.kup),del=Object.keys(pending.kdel);
-  try{
-    if(up.length){var items=katalog.filter(function(k){return pending.kup[k.id];});if(items.length)await rawUpsertKat(items);clearPending('kup',up,t);}
-    if(del.length){await sbKatFetch('?id=in.('+inList(del)+')',{method:'DELETE'});clearPending('kdel',del,t);}
-    if(up.length||del.length)setKatStatus('');
-  }catch(e){setKatStatus(e.message);}
-}
 
 // Beholdning: alle enheter (rad + underrader) uten «tatt i bruk»-dato, gruppert på tittel
 function stockByTitle(){
@@ -1191,10 +1032,22 @@ function lagerItemHtml(title,sub,m,attrs){
 function renderLager(){
   var list=document.getElementById('lager-list');if(!list)return;
   var q=norm(document.getElementById('lager-search').value);
+  var sel=document.getElementById('lager-bestiller'),cur=sel.value,bs=bestillere();
+  sel.innerHTML='<option value="">Alle bestillingsansvarlige</option>'+bs.map(function(b){return'<option value="'+h(b)+'">'+h(b)+'</option>';}).join('')
+    +(katalog.some(function(k){return !k.bestiller.trim();})?'<option value="__ingen">Uten bestillingsansvarlig</option>':'');
+  sel.value=(cur==='__ingen'||bs.indexOf(cur)>=0)?cur:'';
+  var bf=sel.value;
+  document.getElementById('bestiller-list').innerHTML=bs.map(function(b){return'<option value="'+h(b)+'">';}).join('');
   var stock=stockByTitle();
-  var items=katalog.filter(function(k){return !q||norm(k.tittel).includes(q)||norm(k.leverandor).includes(q);});
+  var items=katalog.filter(function(k){
+    if(bf==='__ingen'?k.bestiller.trim():(bf&&norm(k.bestiller)!==norm(bf)))return false;
+    return !q||[k.tittel,k.leverandor,k.varenr,k.bestiller].some(function(v){return norm(v).includes(q);});
+  });
   list.innerHTML=items.map(function(k){
-    return lagerItemHtml(k.tittel,k.leverandor?h(k.leverandor):'<i>Ingen leverand&#248;r</i>',stock[norm(k.tittel)],'data-kat="'+h(k.id)+'"');
+    var sub=[k.leverandor?h(k.leverandor):'<i>Ingen leverand&#248;r</i>'];
+    if(k.varenr)sub.push('Varenr. '+h(k.varenr));
+    if(k.bestiller)sub.push('Bestiller: '+h(k.bestiller));
+    return lagerItemHtml(k.tittel,sub.join(' &middot; '),stock[norm(k.tittel)],'data-kat="'+h(k.id)+'"');
   }).join('');
   var empty=document.getElementById('lager-empty');
   empty.style.display=items.length?'none':'block';
@@ -1216,6 +1069,8 @@ function openKatForm(item,prefill){
   document.getElementById('kat-id').value=item?item.id:'';
   document.getElementById('kat-tittel').value=item?item.tittel:(prefill||'');
   document.getElementById('kat-lev').value=item?item.leverandor:'';
+  document.getElementById('kat-varenr').value=item?item.varenr:'';
+  document.getElementById('kat-bestiller').value=item?item.bestiller:'';
   document.getElementById('kat-del').style.display=item?'':'none';
   document.getElementById('kat-form').style.display='block';
   window.scrollTo(0,0);
@@ -1226,30 +1081,199 @@ function saveKat(){
   var id=document.getElementById('kat-id').value;
   var tittel=document.getElementById('kat-tittel').value.trim();
   var lev=document.getElementById('kat-lev').value.trim();
+  var varenr=document.getElementById('kat-varenr').value.trim();
+  var bestiller=document.getElementById('kat-bestiller').value.trim();
   if(!tittel){alert('Tittel m\u00e5 fylles ut.');return;}
   var dup=findKat(tittel);
   if(dup&&dup.id!==id){alert('\u00ab'+dup.tittel+'\u00bb finnes allerede i lagerlista.');return;}
   var item=id&&katalog.find(function(k){return k.id===id;});
   if(item){
-    var old=item.tittel;
-    if(old!==tittel){
-      var hits=rows.filter(function(r){return !r.parentId&&norm(r.navn)===norm(old);});
-      hits.forEach(function(r){r.navn=tittel;sbUpsert(r);});
-      if(hits.length)persist();
-    }
-    item.tittel=tittel;item.leverandor=lev;
+    renameRegistrations(item.tittel,tittel);
+    item.tittel=tittel;item.leverandor=lev;item.varenr=varenr;item.bestiller=bestiller;
   }else{
-    item={id:genId(),tittel:tittel,leverandor:lev};katalog.push(item);
+    item=katItem({tittel:tittel,leverandor:lev,varenr:varenr,bestiller:bestiller});katalog.push(item);
   }
-  katSort();persistKatalog();sbUpsertKat(item);
+  katSort();persistKatalog();
   closeKatForm();renderLager();renderTable();
 }
+// ── Lagerliste til og fra Excel ─────────────────────────────────────────────
+// Appen bruker ingen eksterne biblioteker, så .xlsx lages og leses her:
+// en xlsx-fil er en zip med XML-filer. Import tar også imot CSV.
+var KAT_COLS=[['tittel','Tittel'],['leverandor','Leverandør'],['varenr','Varenummer / artikkelnummer'],['bestiller','Bestillingsansvarlig'],['id','ID (ikke endre)']];
+var CRC_TABLE=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC_TABLE[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function zipStore(files){ // [{name,data:Uint8Array}] → Blob (uten komprimering)
+  var enc=new TextEncoder(),parts=[],central=[],off=0;
+  files.forEach(function(f){
+    var nm=enc.encode(f.name),d=f.data,crc=crc32(d);
+    var lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);lh.setUint32(14,crc,true);lh.setUint32(18,d.length,true);lh.setUint32(22,d.length,true);lh.setUint16(26,nm.length,true);
+    parts.push(new Uint8Array(lh.buffer),nm,d);
+    var ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint32(16,crc,true);ch.setUint32(20,d.length,true);ch.setUint32(24,d.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer),nm);
+    off+=30+nm.length+d.length;
+  });
+  var csize=central.reduce(function(a,x){return a+x.length;},0),end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true);end.setUint16(8,files.length,true);end.setUint16(10,files.length,true);end.setUint32(12,csize,true);end.setUint32(16,off,true);
+  return new Blob(parts.concat(central,[new Uint8Array(end.buffer)]),{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+function xmlEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');}
+function colName(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
+function buildXlsx(sheetName,table,widths){
+  var enc=new TextEncoder();
+  var rowsXml=table.map(function(r,ri){return'<row r="'+(ri+1)+'">'+r.map(function(v,ci){return'<c r="'+colName(ci)+(ri+1)+'" t="inlineStr"'+(ri===0?' s="1"':'')+'><is><t xml:space="preserve">'+xmlEsc(v)+'</t></is></c>';}).join('')+'</row>';}).join('');
+  var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths.map(function(w,i){return'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';}).join('')+'</cols><sheetData>'+rowsXml+'</sheetData></worksheet>';
+  var f=function(n,x){return{name:n,data:enc.encode(x)};};
+  return zipStore([
+    f('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+    f('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+    f('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xmlEsc(sheetName)+'" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+    f('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
+    f('xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'),
+    f('xl/worksheets/sheet1.xml',sheet)
+  ]);
+}
+function exportKatalogXlsx(){
+  var table=[KAT_COLS.map(function(c){return c[1];})].concat(katalog.map(function(k){return KAT_COLS.map(function(c){return k[c[0]];});}));
+  var blob=buildXlsx('Lagerliste',table,[34,24,26,24,18]);
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lagerliste-'+today()+'.xlsx';a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+}
+// Leser en zip (xlsx) og returnerer {navn: Uint8Array}
+async function unzip(buf){
+  var dv=new DataView(buf),u8=new Uint8Array(buf),dec=new TextDecoder(),out={};
+  var e=-1;for(var i=u8.length-22;i>=Math.max(0,u8.length-65557);i--){if(dv.getUint32(i,true)===0x06054b50){e=i;break;}}
+  if(e<0)throw new Error('ikke en gyldig Excel-fil');
+  var n=dv.getUint16(e+10,true),p=dv.getUint32(e+16,true);
+  for(var k=0;k<n;k++){
+    var method=dv.getUint16(p+10,true),csize=dv.getUint32(p+20,true),nlen=dv.getUint16(p+28,true),xlen=dv.getUint16(p+30,true),clen=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    var name=dec.decode(u8.subarray(p+46,p+46+nlen));
+    var ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),data=u8.subarray(ds,ds+csize);
+    if(method===0)out[name]=data;
+    else if(method===8)out[name]=new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    p+=46+nlen+xlen+clen;
+  }
+  return out;
+}
+async function readXlsx(buf){
+  var z=await unzip(buf),dec=new TextDecoder();
+  var xml=function(n){return z[n]?new DOMParser().parseFromString(dec.decode(z[n]),'application/xml'):null;};
+  var byTag=function(d,t){return d?Array.prototype.slice.call(d.getElementsByTagNameNS('*',t)):[];};
+  // Første ark i arbeidsboka
+  var wb=xml('xl/workbook.xml'),rels=xml('xl/_rels/workbook.xml.rels'),path='xl/worksheets/sheet1.xml';
+  var first=byTag(wb,'sheet')[0];
+  if(first){
+    var rid=first.getAttribute('r:id')||first.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    var rel=byTag(rels,'Relationship').find(function(r){return r.getAttribute('Id')===rid;});
+    if(rel){var tg=rel.getAttribute('Target');path=tg.charAt(0)==='/'?tg.slice(1):'xl/'+tg.replace(/^\.\//,'');}
+  }
+  var shared=byTag(xml('xl/sharedStrings.xml'),'si').map(function(si){return byTag(si,'t').map(function(t){return t.textContent;}).join('');});
+  var sh=xml(path);if(!sh)throw new Error('fant ikke regnearket i fila');
+  return byTag(sh,'row').map(function(r){
+    var arr=[];
+    byTag(r,'c').forEach(function(c){
+      var ref=c.getAttribute('r')||'',col=0,m=ref.match(/^[A-Z]+/);
+      if(m){for(var i=0;i<m[0].length;i++)col=col*26+(m[0].charCodeAt(i)-64);col--;}else col=arr.length;
+      var t=c.getAttribute('t'),v=byTag(c,'v')[0],val='';
+      if(t==='s')val=v?shared[+v.textContent]||'':'';
+      else if(t==='inlineStr')val=byTag(c,'t').map(function(x){return x.textContent;}).join('');
+      else val=v?v.textContent:'';
+      arr[col]=val;
+    });
+    for(var i=0;i<arr.length;i++)if(arr[i]==null)arr[i]='';
+    return arr;
+  });
+}
+function readCsv(txt){
+  txt=txt.replace(/^\ufeff/,'');
+  var first=txt.split(/\r?\n/)[0],delim=(first.split(';').length>=first.split(',').length)?';':',';
+  var out=[],row=[],cell='',q=false;
+  for(var i=0;i<txt.length;i++){
+    var ch=txt[i];
+    if(q){if(ch==='"'){if(txt[i+1]==='"'){cell+='"';i++;}else q=false;}else cell+=ch;}
+    else if(ch==='"')q=true;
+    else if(ch===delim){row.push(cell);cell='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(cell);out.push(row);row=[];cell='';}
+    else cell+=ch;
+  }
+  if(cell||row.length){row.push(cell);out.push(row);}
+  return out;
+}
+function katColumn(header){
+  var x=norm(header);
+  if(x==='id'||x.indexOf('id (')===0)return'id';
+  if(x.indexOf('tittel')>=0||x==='navn'||x.indexOf('reagens')>=0)return'tittel';
+  if(x.indexOf('leverand')>=0)return'leverandor';
+  if(x.indexOf('bestill')>=0||x.indexOf('ansvarlig')>=0)return'bestiller';
+  if(x.indexOf('vare')>=0||x.indexOf('artikkel')>=0)return'varenr';
+  return null;
+}
+function onKatImport(e){
+  var f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  var isCsv=/\.csv$/i.test(f.name);
+  var fr=new FileReader();
+  fr.onload=async function(){
+    var table;
+    try{table=isCsv?readCsv(new TextDecoder().decode(fr.result)):await readXlsx(fr.result);}
+    catch(err){alert('Fila kunne ikke leses ('+(err.message||err)+'). Bruk en fil eksportert fra Lager, lagret som Excel (.xlsx) eller CSV.');return;}
+    importKatalog(table,f.name);
+  };
+  fr.readAsArrayBuffer(f);
+}
+function importKatalog(table,fileName){
+  var hi=table.findIndex(function(r){return r.some(function(v){return katColumn(v)==='tittel';});});
+  if(hi<0){alert('Fant ingen kolonne som heter «Tittel». Bruk en fil eksportert fra Lager.');return;}
+  var map={};table[hi].forEach(function(v,i){var c=katColumn(v);if(c&&map[c]==null)map[c]=i;});
+  var get=function(r,c){return map[c]==null?'':String(r[map[c]]==null?'':r[map[c]]).trim();};
+  var incoming=[],skipped=0;
+  table.slice(hi+1).forEach(function(r){
+    var t=get(r,'tittel');
+    if(!t){if(r.some(function(v){return String(v||'').trim();}))skipped++;return;}
+    incoming.push({id:get(r,'id'),tittel:t,leverandor:get(r,'leverandor'),varenr:get(r,'varenr'),bestiller:get(r,'bestiller')});
+  });
+  // Doble titler i fila
+  var seen={},dup=[];
+  incoming.forEach(function(x){var n=norm(x.tittel);if(seen[n])dup.push(x.tittel);seen[n]=1;});
+  if(dup.length){alert('Disse titlene står mer enn én gang i fila:\n\n'+dup.join('\n')+'\n\nRett fila og prøv igjen. Ingenting er endret.');return;}
+  // Koble til eksisterende: først på ID, så på tittel
+  var used={},plan=[];
+  incoming.forEach(function(x){
+    var item=(x.id&&katalog.find(function(k){return k.id===x.id&&!used[k.id];}))||katalog.find(function(k){return !used[k.id]&&norm(k.tittel)===norm(x.tittel);});
+    if(item)used[item.id]=1;
+    plan.push({item:item,x:x});
+  });
+  var nye=plan.filter(function(p){return !p.item;}).length;
+  var endret=plan.filter(function(p){return p.item&&['tittel','leverandor','varenr','bestiller'].some(function(c){return p.item[c]!==p.x[c];});}).length;
+  var mangler=katalog.filter(function(k){return !used[k.id];});
+  if(!confirm('Importere lagerlista fra «'+fileName+'»?\n\n'+nye+' nye, '+endret+' endres, '+(plan.length-nye-endret)+' uendret.'
+    +(mangler.length?'\n'+mangler.length+' reagenser i appen finnes ikke i fila.':'')
+    +(skipped?'\n'+skipped+' rader uten tittel hoppes over.':'')))return;
+  var fjern=mangler.length>0&&confirm(mangler.length+' reagenser i appen finnes ikke i fila:\n\n'+mangler.slice(0,15).map(function(k){return k.tittel;}).join('\n')+(mangler.length>15?'\n…':'')
+    +'\n\nOK = fjern dem fra lagerlista.\nAvbryt = behold dem.\n\nRegistreringene under Reagenser slettes ikke.');
+  // Sjekk at titlene blir unike når de som beholdes, er med
+  var finalTitles={},clash=[];
+  plan.forEach(function(p){finalTitles[norm(p.x.tittel)]=1;});
+  if(!fjern)mangler.forEach(function(k){if(finalTitles[norm(k.tittel)])clash.push(k.tittel);});
+  if(clash.length){alert('Disse titlene ville stått to ganger i lagerlista:\n\n'+clash.join('\n')+'\n\nRett fila, eller fjern reagensene som ikke er i fila. Ingenting er endret.');return;}
+  var renamed=0;
+  plan.forEach(function(p){
+    if(p.item){
+      renamed+=renameRegistrations(p.item.tittel,p.x.tittel);
+      p.item.tittel=p.x.tittel;p.item.leverandor=p.x.leverandor;p.item.varenr=p.x.varenr;p.item.bestiller=p.x.bestiller;
+    }else katalog.push(katItem(p.x));
+  });
+  if(fjern){var gone={};mangler.forEach(function(k){gone[k.id]=1;});katalog=katalog.filter(function(k){return !gone[k.id];});}
+  katSort();persistKatalog();renderLager();renderTable();
+  alert('Lagerlista er oppdatert: '+nye+' nye, '+endret+' endret'+(fjern?', '+mangler.length+' fjernet':'')+'.'+(renamed?'\n'+renamed+' registreringer under Reagenser fikk ny tittel.':''));
+}
+
 function deleteKat(){
   var id=document.getElementById('kat-id').value;
   var item=katalog.find(function(k){return k.id===id;});if(!item)return;
   if(!confirm('Slette \u00ab'+item.tittel+'\u00bb fra lagerlista? Registreringene under Reagenser blir ikke slettet.'))return;
   katalog=katalog.filter(function(k){return k.id!==id;});
-  persistKatalog();sbDeleteKat(id);
+  persistKatalog();
   closeKatForm();renderLager();renderTable();
 }
 
@@ -1305,19 +1329,18 @@ function followAc(e){
 document.addEventListener('scroll',followAc,true);
 window.addEventListener('resize',followAc);
 
-function updateSbBar(){
-  var active=sbActive();
-  document.getElementById('sb-bar').style.display=active?'flex':'none';
-  document.getElementById('local-bar').style.display=active?'none':'flex';
-}
-
 // ── Init ────────────────────────────────────────────────────────────────────
 function bootApp(){
   document.getElementById('printdate').textContent=today();
   try{var raw=localStorage.getItem(SKEY);rows=raw?JSON.parse(raw):[];if(!Array.isArray(rows))rows=[];}catch(e){rows=[];}
   autoCollapse();renderTable();
-  updateSbBar();
-  if(sbActive())sbLoad(false);
+  renderBackupStatus();
+  renderSig();
+  // Rydd bort det v1 lagret for Supabase-tilkoblingen
+  ['labreagenser_pending_v1','labreagenser_pin_pending'].forEach(function(k){lsSet(k,'');});
+  if('sbUrl' in settings||'sbKey' in settings){delete settings.sbUrl;delete settings.sbKey;saveSettings();}
+  // Be nettleseren om ikke å slette appens data automatisk
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
 }
 bootApp();
 showLoginIfNeeded();
