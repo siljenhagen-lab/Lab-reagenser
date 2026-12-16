@@ -130,6 +130,11 @@ input,button,textarea{font-family:inherit;}
     <!-- Toolbar -->
     <div class="noprint" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 26px;border-bottom:1px solid #e7ecef;">
       <button class="tbtn" style="color:#2f6076;border-color:#b9c7cf;" onclick="addEmptyRow()">+ Legg til tom rad</button>
+      <div id="sig-box" title="Signaturen fylles inn automatisk på nye rader og når du setter en dato" style="display:flex;align-items:center;gap:6px;border:1px solid #c7d0d6;border-radius:8px;padding:4px 6px 4px 10px;background:#fff;">
+        <label for="sig-input" style="font-size:12px;font-weight:700;color:#5c6b73;white-space:nowrap;">Min signatur</label>
+        <input id="sig-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="sign." maxlength="20" oninput="setActiveSig(this.value)" onkeydown="if(event.key==='Enter')this.blur()" style="width:80px;border:none;outline:none;background:transparent;font:inherit;font-size:14px;font-weight:700;color:#1b2227;padding:6px 2px;">
+        <button id="sig-clear" class="btn-del" title="Fjern signaturen" onclick="setActiveSig('');document.getElementById('sig-input').focus()" style="display:none;">&#10005;</button>
+      </div>
       <div style="width:1px;align-self:stretch;background:#e3e9ec;margin:2px 0;"></div>
       <div id="local-bar" style="display:flex;align-items:center;gap:8px;">
         <span id="backup-dot" style="width:9px;height:9px;border-radius:50%;background:#cdd6db;display:inline-block;flex:none;"></span>
@@ -607,7 +612,13 @@ document.getElementById('tbody').addEventListener('input',function(e){
   if(!tr)return;
   var row=rows.find(function(r){return r.id===tr.dataset.id;});
   if(!row||!e.target.dataset.f)return;
-  row[e.target.dataset.f]=e.target.value;
+  var f=e.target.dataset.f;
+  row[f]=e.target.value;
+  var sf=SIGN_FOR[f];
+  if(sf&&activeSig&&row[f]&&!row[sf]){
+    row[sf]=activeSig;
+    var si=tr.querySelector('input[data-f="'+sf+'"]');if(si)si.value=activeSig;
+  }
   persist();
   if(e.target.dataset.f==='exp'){
     var i=rows.indexOf(row),st=expSt(row.exp);
@@ -646,7 +657,27 @@ document.getElementById('tbody').addEventListener('click',function(e){
   }
 });
 
-function addEmptyRow(){addRow({},false);}
+// ── Min signatur ────────────────────────────────────────────────────────────
+// Signaturen øverst fylles inn på nye rader (mottatt dato + sign.) og i sign.-feltet
+// når en dato settes og feltet er tomt. Den overskriver aldri en signatur som står der.
+// Lagres bare til appen lukkes, og fjernes etter 15 minutter uten aktivitet.
+var SIG_KEY='labreagenser_active_sig';
+var SIGN_FOR={mDato:'mSign',kDato:'kSign',tDato:'tSign'};
+var activeSig=(function(){try{return sessionStorage.getItem(SIG_KEY)||'';}catch(e){return'';}})();
+function setActiveSig(v){
+  activeSig=String(v||'').trim();
+  try{if(activeSig)sessionStorage.setItem(SIG_KEY,activeSig);else sessionStorage.removeItem(SIG_KEY);}catch(e){}
+  renderSig();
+}
+function renderSig(){
+  var inp=document.getElementById('sig-input'),box=document.getElementById('sig-box');
+  if(document.activeElement!==inp)inp.value=activeSig;
+  box.style.borderColor=activeSig?'#2f6076':'#c7d0d6';
+  box.style.background=activeSig?'#e3eef3':'#fff';
+  box.style.boxShadow=activeSig?'0 0 0 1px #2f6076':'none';
+  document.getElementById('sig-clear').style.display=activeSig?'':'none';
+}
+function addEmptyRow(){addRow(activeSig?{mDato:today(),mSign:activeSig}:{},false);}
 var MAX_ADD=100,CONFIRM_ADD=20;
 function addSubRow(parentId,count){
   var n=Math.floor(Number(count))||1;
@@ -657,7 +688,8 @@ function addSubRow(parentId,count){
   // Kontrollert og tatt i bruk fylles ut per glass.
   var parent=rows.find(function(r){return r.id===parentId;})||{};
   collapsed.delete(parentId);
-  addRows({parentId:parentId,lot:parent.lot||'',exp:parent.exp||'',mDato:parent.mDato||'',mSign:parent.mSign||''},n,true);
+  var mSign=parent.mSign||activeSig,mDato=parent.mDato||(mSign?today():'');
+  addRows({parentId:parentId,lot:parent.lot||'',exp:parent.exp||'',mDato:mDato,mSign:mSign},n,true);
 }
 function addRow(extra,highlight){addRows(extra,1,highlight);}
 function addRows(extra,count,highlight){
@@ -858,7 +890,11 @@ async function savePin(){
   say('PIN-koden er lagret.',true);
 }
 ['pointerdown','keydown'].forEach(function(ev){document.addEventListener(ev,function(){lastActivity=Date.now();},true);});
-function checkIdle(){if(unlocked&&Date.now()-lastActivity>LOCK_AFTER_MS)lockNow();}
+function checkIdle(){
+  if(Date.now()-lastActivity<=LOCK_AFTER_MS)return;
+  if(unlocked)lockNow();
+  if(activeSig)setActiveSig('');
+}
 setInterval(checkIdle,30000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)checkIdle();});
 
@@ -901,7 +937,7 @@ async function tryLogin(){
     else msg.textContent=forgotMode?'Feil PIN-kode.':'Feil brukernavn eller passord.';
   }
 }
-function logout(){setLoggedIn(false);unlocked=false;showTab('reagenser');showLoginIfNeeded();}
+function logout(){setLoggedIn(false);unlocked=false;setActiveSig('');showTab('reagenser');showLoginIfNeeded();}
 function renderLogin(){
   var c=loginCfg();
   document.getElementById('login-logout').style.display=c?'':'none';
@@ -1100,6 +1136,7 @@ function bootApp(){
   try{var raw=localStorage.getItem(SKEY);rows=raw?JSON.parse(raw):[];if(!Array.isArray(rows))rows=[];}catch(e){rows=[];}
   autoCollapse();renderTable();
   renderBackupStatus();
+  renderSig();
   // Rydd bort det v1 lagret for Supabase-tilkoblingen
   ['labreagenser_pending_v1','labreagenser_pin_pending'].forEach(function(k){lsSet(k,'');});
   if('sbUrl' in settings||'sbKey' in settings){delete settings.sbUrl;delete settings.sbKey;saveSettings();}
