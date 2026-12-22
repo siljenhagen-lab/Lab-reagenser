@@ -200,6 +200,7 @@ input,button,textarea{font-family:inherit;}
           <div><label class="set-label" for="kat-tittel">Tittel</label><input class="set-input" id="kat-tittel" placeholder="f.eks. anti-CD20" autocomplete="off"></div>
           <div><label class="set-label" for="kat-lev">Leverand&#248;r</label><input class="set-input" id="kat-lev" autocomplete="off"></div>
           <div><label class="set-label" for="kat-varenr">Varenummer / artikkelnummer</label><input class="set-input" id="kat-varenr" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+          <div><label class="set-label" for="kat-min">Minimumsbeholdning</label><input class="set-input" id="kat-min" type="number" inputmode="numeric" min="0" step="1" placeholder="Ingen" style="max-width:160px;"><div class="set-hint">Antall p&#229; lager. N&#229;r et glass tas i bruk og beholdningen blir lavere enn dette, kommer det en melding.</div></div>
           <div><label class="set-label" for="kat-bestiller">Bestillingsansvarlig</label><input class="set-input" id="kat-bestiller" list="bestiller-list" autocomplete="off"><datalist id="bestiller-list"></datalist></div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <button class="tbtn" style="color:#fff;background:#2f6076;border-color:#2f6076;" onclick="saveKat()">Lagre</button>
@@ -346,6 +347,16 @@ input,button,textarea{font-family:inherit;}
   </button>
 </nav>
 <div id="ac-list" class="noprint"></div>
+
+<!-- Melding: under minimumsbeholdning -->
+<div id="min-alert" class="noprint" style="display:none;position:fixed;inset:0;z-index:150;background:rgba(20,36,44,.45);align-items:center;justify-content:center;padding:24px;">
+  <div role="alertdialog" aria-labelledby="min-alert-title" style="max-width:440px;width:100%;background:#fff;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:26px 24px 20px;border-top:6px solid #c0392b;">
+    <div id="min-alert-title" style="font-size:19px;font-weight:700;color:#16242c;line-height:1.35;"></div>
+    <div id="min-alert-count" style="font-size:14px;color:#5c6b73;margin-top:8px;"></div>
+    <div id="min-alert-who" style="font-size:16px;font-weight:600;color:#c0392b;margin-top:14px;"></div>
+    <div style="text-align:right;margin-top:20px;"><button class="tbtn" style="color:#fff;background:#2f6076;border-color:#2f6076;min-width:110px;" onclick="closeMinAlert()">OK</button></div>
+  </div>
+</div>
 
 <!-- Innlogging (gjelder denne enheten) -->
 <div id="login-screen" style="display:none;position:fixed;inset:0;z-index:200;background:#eef1f3;overflow-y:auto;padding:60px 22px;">
@@ -619,7 +630,7 @@ document.getElementById('tbody').addEventListener('input',function(e){
   if(!tr)return;
   var row=rows.find(function(r){return r.id===tr.dataset.id;});
   if(!row||!e.target.dataset.f)return;
-  var f=e.target.dataset.f;
+  var f=e.target.dataset.f,prev=row[f];
   row[f]=e.target.value;
   var sf=SIGN_FOR[f];
   if(sf&&activeSig&&row[f]&&!row[sf]){
@@ -627,6 +638,7 @@ document.getElementById('tbody').addEventListener('input',function(e){
     var si=tr.querySelector('input[data-f="'+sf+'"]');if(si)si.value=activeSig;
   }
   persist();
+  if(f==='tDato'&&!prev&&row.tDato)checkMinimum(row);
   if(e.target.dataset.f==='exp'){
     var i=rows.indexOf(row),st=expSt(row.exp);
     tr.style.background=rowBg(row,i);
@@ -741,14 +753,14 @@ function exportCsv(){
     lines.push(line([top.navn,parent?'Glass':'Hovedrad',k?k.leverandor:'',top.storage==='kjol'?'Kjøleskap':'Romtemperatur'].concat(ex?[top.ventana]:[]).concat([r.lot,r.exp,expSt(r.exp).label,r.mDato,r.mSign,r.kDato,r.kSign,r.tDato,r.tSign,r.komm])));
   });
   lines.push('','"LAGER"');
-  lines.push(line(['Tittel','Leverandør','Varenummer','Bestillingsansvarlig','På lager','Utløpt','Utløper snart','Gyldig','Ingen utløpsdato','Første utløp','I lagerlista']));
+  lines.push(line(['Tittel','Leverandør','Varenummer','Bestillingsansvarlig','Minimumsbeholdning','Under minimum','På lager','Utløpt','Utløper snart','Gyldig','Ingen utløpsdato','Første utløp','I lagerlista']));
   var stock=stockByTitle();
   katalog.forEach(function(k){
     var m=stock[norm(k.tittel)]||{total:0,red:0,yellow:0,green:0,none:0,first:''};
-    lines.push(line([k.tittel,k.leverandor,k.varenr,k.bestiller,m.total,m.red,m.yellow,m.green,m.none,m.first,'Ja']));
+    lines.push(line([k.tittel,k.leverandor,k.varenr,k.bestiller,k.minimum,underMin(k,m.total)?'Ja':'Nei',m.total,m.red,m.yellow,m.green,m.none,m.first,'Ja']));
   });
   Object.keys(stock).filter(function(t){return !findKat(t);}).forEach(function(t){
-    var m=stock[t];lines.push(line([m.title,'','','',m.total,m.red,m.yellow,m.green,m.none,m.first,'Nei']));
+    var m=stock[t];lines.push(line([m.title,'','','','','',m.total,m.red,m.yellow,m.green,m.none,m.first,'Nei']));
   });
   var blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lab-reagenser-'+today()+'.csv';a.click();
@@ -976,7 +988,26 @@ var KKEY = 'labreagenser_katalog_v1';
 var katalog = [];
 try{var kraw=localStorage.getItem(KKEY);katalog=kraw?JSON.parse(kraw).map(katItem):[];}catch(e){katalog=[];}
 
-function katItem(x){return{id:x.id||genId(),tittel:String(x.tittel||''),leverandor:String(x.leverandor||''),varenr:String(x.varenr||''),bestiller:String(x.bestiller||'')};}
+function katItem(x){return{id:x.id||genId(),tittel:String(x.tittel||''),leverandor:String(x.leverandor||''),varenr:String(x.varenr||''),bestiller:String(x.bestiller||''),minimum:normMin(x.minimum)};}
+// Minimumsbeholdning: et heltall fra 0, eller '' når den ikke er satt
+function normMin(v){if(v===''||v==null)return'';var n=parseInt(String(v).trim(),10);return isNaN(n)||n<0?'':n;}
+function underMin(k,total){return k&&k.minimum!==''&&total<k.minimum;}
+
+// ── Melding når et glass tas i bruk og beholdningen blir under minimum ──────
+function checkMinimum(row){
+  var parent=row.parentId?rows.find(function(r){return r.id===row.parentId;}):null;
+  var title=(parent||row).navn,k=findKat(title);
+  if(!k||k.minimum==='')return;
+  var m=stockByTitle()[norm(title)],total=m?m.total:0;
+  if(underMin(k,total))showMinAlert(k,total);
+}
+function showMinAlert(k,total){
+  document.getElementById('min-alert-title').textContent='\u00ab'+k.tittel+'\u00bb er under minimumsbeholdning';
+  document.getElementById('min-alert-count').textContent=total+' p\u00e5 lager, minimum '+k.minimum+'.';
+  document.getElementById('min-alert-who').textContent=k.bestiller.trim()?'Gi beskjed til '+k.bestiller.trim()+'.':'Gi beskjed til bestillingsansvarlig.';
+  document.getElementById('min-alert').style.display='flex';
+}
+function closeMinAlert(){document.getElementById('min-alert').style.display='none';}
 function bestillere(){var m={};katalog.forEach(function(k){var b=k.bestiller.trim();if(b)m[norm(b)]=m[norm(b)]||b;});return Object.keys(m).map(function(k){return m[k];}).sort(function(a,b){return a.localeCompare(b,'nb');});}
 // Når en tittel endres, får registreringene under Reagenser den nye tittelen
 function renameRegistrations(oldT,newT){
@@ -1010,8 +1041,9 @@ function stockByTitle(){
   return map;
 }
 function fmtDate(d){var p=String(d||'').split('-');return p.length===3?p[2]+'.'+p[1]+'.'+p[0]:d;}
-function lagerItemHtml(title,sub,m,attrs){
+function lagerItemHtml(title,sub,m,attrs,k){
   m=m||{total:0,red:0,yellow:0,green:0,none:0,first:''};
+  var low=underMin(k,m.total);
   var worst=m.red?'#c0392b':m.yellow?'#cd8a00':m.green?'#3a8a5f':'#cdd6db';
   var dots=[[m.red,'#c0392b','Utløpt'],[m.yellow,'#cd8a00','Utløper snart'],[m.green,'#3a8a5f','Gyldig'],[m.none,'#cdd6db','Ingen utløpsdato']]
     .filter(function(d){return d[0];})
@@ -1024,8 +1056,8 @@ function lagerItemHtml(title,sub,m,attrs){
     +'</div>'
     +'<div class="lg-dots">'+dots+'</div>'
     +'<div style="text-align:right;min-width:54px;">'
-      +'<div style="font-size:22px;font-weight:700;line-height:1;color:'+(m.total?'#16242c':'#b9c2c8')+';">'+m.total+'</div>'
-      +'<div style="font-size:10.5px;color:#8a979e;margin-top:2px;">p&#229; lager</div>'
+      +'<div style="font-size:22px;font-weight:700;line-height:1;color:'+(low?'#c0392b':m.total?'#16242c':'#b9c2c8')+';">'+m.total+'</div>'
+      +'<div style="font-size:10.5px;color:'+(low?'#c0392b':'#8a979e')+';margin-top:2px;font-weight:'+(low?'700':'400')+';">'+(low?'under minimum':'p&#229; lager')+'</div>'
     +'</div>'
   +'</div>';
 }
@@ -1047,7 +1079,8 @@ function renderLager(){
     var sub=[k.leverandor?h(k.leverandor):'<i>Ingen leverand&#248;r</i>'];
     if(k.varenr)sub.push('Varenr. '+h(k.varenr));
     if(k.bestiller)sub.push('Bestiller: '+h(k.bestiller));
-    return lagerItemHtml(k.tittel,sub.join(' &middot; '),stock[norm(k.tittel)],'data-kat="'+h(k.id)+'"');
+    if(k.minimum!=='')sub.push('Min. '+k.minimum);
+    return lagerItemHtml(k.tittel,sub.join(' &middot; '),stock[norm(k.tittel)],'data-kat="'+h(k.id)+'"',k);
   }).join('');
   var empty=document.getElementById('lager-empty');
   empty.style.display=items.length?'none':'block';
@@ -1058,7 +1091,8 @@ function renderLager(){
       +unc.map(function(m){return lagerItemHtml(m.title,'Trykk for &aring; legge til i lagerlista',m,'data-newkat="'+h(m.title)+'"');}).join('')
     :'';
   var tot=0;items.forEach(function(k){var m=stock[norm(k.tittel)];if(m)tot+=m.total;});
-  document.getElementById('lager-total').innerHTML=katalog.length?'<strong style="color:#1b2227;">'+katalog.length+'</strong> reagenser &middot; <strong style="color:#1b2227;">'+tot+'</strong> enheter p&#229; lager':'';
+  var low=katalog.filter(function(k){var m=stock[norm(k.tittel)];return underMin(k,m?m.total:0);}).length;
+  document.getElementById('lager-total').innerHTML=katalog.length?'<strong style="color:#1b2227;">'+katalog.length+'</strong> reagenser &middot; <strong style="color:#1b2227;">'+tot+'</strong> enheter p&#229; lager'+(low?' &middot; <strong style="color:#c0392b;">'+low+' under minimum</strong>':''):'';
 }
 document.getElementById('page-lager').addEventListener('click',function(e){
   var it=e.target.closest('.lg-item');if(!it)return;
@@ -1071,6 +1105,7 @@ function openKatForm(item,prefill){
   document.getElementById('kat-lev').value=item?item.leverandor:'';
   document.getElementById('kat-varenr').value=item?item.varenr:'';
   document.getElementById('kat-bestiller').value=item?item.bestiller:'';
+  document.getElementById('kat-min').value=item?item.minimum:'';
   document.getElementById('kat-del').style.display=item?'':'none';
   document.getElementById('kat-form').style.display='block';
   window.scrollTo(0,0);
@@ -1083,15 +1118,17 @@ function saveKat(){
   var lev=document.getElementById('kat-lev').value.trim();
   var varenr=document.getElementById('kat-varenr').value.trim();
   var bestiller=document.getElementById('kat-bestiller').value.trim();
+  var minRaw=document.getElementById('kat-min').value.trim(),minimum=normMin(minRaw);
+  if(minRaw!==''&&minimum===''){alert('Minimumsbeholdning m\u00e5 v\u00e6re et helt tall fra 0, eller st\u00e5 tomt.');return;}
   if(!tittel){alert('Tittel m\u00e5 fylles ut.');return;}
   var dup=findKat(tittel);
   if(dup&&dup.id!==id){alert('\u00ab'+dup.tittel+'\u00bb finnes allerede i lagerlista.');return;}
   var item=id&&katalog.find(function(k){return k.id===id;});
   if(item){
     renameRegistrations(item.tittel,tittel);
-    item.tittel=tittel;item.leverandor=lev;item.varenr=varenr;item.bestiller=bestiller;
+    item.tittel=tittel;item.leverandor=lev;item.varenr=varenr;item.bestiller=bestiller;item.minimum=minimum;
   }else{
-    item=katItem({tittel:tittel,leverandor:lev,varenr:varenr,bestiller:bestiller});katalog.push(item);
+    item=katItem({tittel:tittel,leverandor:lev,varenr:varenr,bestiller:bestiller,minimum:minimum});katalog.push(item);
   }
   katSort();persistKatalog();
   closeKatForm();renderLager();renderTable();
@@ -1099,7 +1136,7 @@ function saveKat(){
 // ── Lagerliste til og fra Excel ─────────────────────────────────────────────
 // Appen bruker ingen eksterne biblioteker, så .xlsx lages og leses her:
 // en xlsx-fil er en zip med XML-filer. Import tar også imot CSV.
-var KAT_COLS=[['tittel','Tittel'],['leverandor','Leverandør'],['varenr','Varenummer / artikkelnummer'],['bestiller','Bestillingsansvarlig'],['id','ID (ikke endre)']];
+var KAT_COLS=[['tittel','Tittel'],['leverandor','Leverandør'],['varenr','Varenummer / artikkelnummer'],['bestiller','Bestillingsansvarlig'],['minimum','Minimumsbeholdning'],['id','ID (ikke endre)']];
 var CRC_TABLE=(function(){var t=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
 function crc32(b){var c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=CRC_TABLE[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
 function zipStore(files){ // [{name,data:Uint8Array}] → Blob (uten komprimering)
@@ -1122,7 +1159,7 @@ function xmlEsc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</
 function colName(i){var s='';i++;while(i>0){var m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26);}return s;}
 function buildXlsx(sheetName,table,widths){
   var enc=new TextEncoder();
-  var rowsXml=table.map(function(r,ri){return'<row r="'+(ri+1)+'">'+r.map(function(v,ci){return'<c r="'+colName(ci)+(ri+1)+'" t="inlineStr"'+(ri===0?' s="1"':'')+'><is><t xml:space="preserve">'+xmlEsc(v)+'</t></is></c>';}).join('')+'</row>';}).join('');
+  var rowsXml=table.map(function(r,ri){return'<row r="'+(ri+1)+'">'+r.map(function(v,ci){var ref=colName(ci)+(ri+1);return typeof v==='number'?'<c r="'+ref+'"><v>'+v+'</v></c>':'<c r="'+ref+'" t="inlineStr"'+(ri===0?' s="1"':'')+'><is><t xml:space="preserve">'+xmlEsc(v)+'</t></is></c>';}).join('')+'</row>';}).join('');
   var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+widths.map(function(w,i){return'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';}).join('')+'</cols><sheetData>'+rowsXml+'</sheetData></worksheet>';
   var f=function(n,x){return{name:n,data:enc.encode(x)};};
   return zipStore([
@@ -1136,7 +1173,7 @@ function buildXlsx(sheetName,table,widths){
 }
 function exportKatalogXlsx(){
   var table=[KAT_COLS.map(function(c){return c[1];})].concat(katalog.map(function(k){return KAT_COLS.map(function(c){return k[c[0]];});}));
-  var blob=buildXlsx('Lagerliste',table,[34,24,26,24,18]);
+  var blob=buildXlsx('Lagerliste',table,[34,24,26,24,20,18]);
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='lagerliste-'+today()+'.xlsx';a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
 }
@@ -1203,6 +1240,7 @@ function readCsv(txt){
 function katColumn(header){
   var x=norm(header);
   if(x==='id'||x.indexOf('id (')===0)return'id';
+  if(x.indexOf('minimum')>=0)return'minimum';
   if(x.indexOf('tittel')>=0||x==='navn'||x.indexOf('reagens')>=0)return'tittel';
   if(x.indexOf('leverand')>=0)return'leverandor';
   if(x.indexOf('bestill')>=0||x.indexOf('ansvarlig')>=0)return'bestiller';
@@ -1230,7 +1268,7 @@ function importKatalog(table,fileName){
   table.slice(hi+1).forEach(function(r){
     var t=get(r,'tittel');
     if(!t){if(r.some(function(v){return String(v||'').trim();}))skipped++;return;}
-    incoming.push({id:get(r,'id'),tittel:t,leverandor:get(r,'leverandor'),varenr:get(r,'varenr'),bestiller:get(r,'bestiller')});
+    incoming.push({id:get(r,'id'),tittel:t,leverandor:get(r,'leverandor'),varenr:get(r,'varenr'),bestiller:get(r,'bestiller'),minimum:normMin(get(r,'minimum'))});
   });
   // Doble titler i fila
   var seen={},dup=[];
@@ -1244,7 +1282,7 @@ function importKatalog(table,fileName){
     plan.push({item:item,x:x});
   });
   var nye=plan.filter(function(p){return !p.item;}).length;
-  var endret=plan.filter(function(p){return p.item&&['tittel','leverandor','varenr','bestiller'].some(function(c){return p.item[c]!==p.x[c];});}).length;
+  var endret=plan.filter(function(p){return p.item&&['tittel','leverandor','varenr','bestiller','minimum'].some(function(c){return String(p.item[c])!==String(p.x[c]);});}).length;
   var mangler=katalog.filter(function(k){return !used[k.id];});
   if(!confirm('Importere lagerlista fra «'+fileName+'»?\n\n'+nye+' nye, '+endret+' endres, '+(plan.length-nye-endret)+' uendret.'
     +(mangler.length?'\n'+mangler.length+' reagenser i appen finnes ikke i fila.':'')
@@ -1260,7 +1298,7 @@ function importKatalog(table,fileName){
   plan.forEach(function(p){
     if(p.item){
       renamed+=renameRegistrations(p.item.tittel,p.x.tittel);
-      p.item.tittel=p.x.tittel;p.item.leverandor=p.x.leverandor;p.item.varenr=p.x.varenr;p.item.bestiller=p.x.bestiller;
+      p.item.tittel=p.x.tittel;p.item.leverandor=p.x.leverandor;p.item.varenr=p.x.varenr;p.item.bestiller=p.x.bestiller;p.item.minimum=p.x.minimum;
     }else katalog.push(katItem(p.x));
   });
   if(fjern){var gone={};mangler.forEach(function(k){gone[k.id]=1;});katalog=katalog.filter(function(k){return !gone[k.id];});}
