@@ -1,4 +1,4 @@
-const CACHE = 'labreagenser-v19';
+const CACHE = 'labreagenser-v20';
 
 const APP_SHELL = [
   './',
